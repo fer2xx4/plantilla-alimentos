@@ -1,29 +1,49 @@
 # Checklist para Entregar a un Cliente Nuevo
 
-Usa esta guía cada vez que vendas una copia de **Plantilla Alimentos** a un restaurante nuevo sin tocar la plantilla base.
+Una copia por cliente: repositorio, base de datos, imágenes y hosting propios.
 
-## 1. Crear repositorio independiente del cliente
-1. En GitHub, abre tu repositorio privado `plantilla-alimentos`.
-2. Haz clic en **Use this template → Create a new repository** (nombre sugerido: `cliente-<nombre-negocio>`).
-3. Clona el repositorio nuevo del cliente en tu equipo.
+## 1. Repositorio
+- [ ] GitHub → `plantilla-alimentos` → **Use this template** → `cliente-<negocio>` (privado). Si no aparece el botón, activa *Settings → Template repository*.
+- [ ] Clonarlo y correr `npm install`.
 
-## 2. Configurar entorno y base de datos de producción (PostgreSQL)
-1. Crea un proyecto de PostgreSQL gratuito/gestionado (por ejemplo en **Supabase** o **Neon**).
-2. En `prisma/schema.prisma`, cambia `provider = "sqlite"` a `provider = "postgresql"` si despliegas en la nube.
-3. Configura las variables de entorno en tu proveedor de hosting (por ejemplo **Vercel**):
-   * `DATABASE_URL`: cadena de conexión PostgreSQL.
-   * `AUTH_SECRET`: secreto aleatorio de al menos 32 caracteres (`openssl rand -base64 32`).
-   * `ADMIN_SEED_EMAIL` y `ADMIN_SEED_PASSWORD`: acceso inicial del dueño del restaurante.
-   * `NEXT_PUBLIC_SITE_URL`: dominio final del cliente.
+## 2. Supabase (base de datos e imágenes)
+- [ ] Crear un proyecto para el cliente. El plan gratuito se pausa por inactividad; para un negocio real revisa el plan de pago.
+- [ ] *Storage* → crear bucket **público** llamado `uploads`.
+- [ ] Copiar la cadena de conexión **Session pooler** (puerto 5432) para `DATABASE_URL`.
+- [ ] Copiar la URL del proyecto y una clave secreta (`sb_secret_...`).
 
-## 3. Inicializar datos y validar
+## 3. Variables de entorno
+| Variable | Valor |
+|---|---|
+| `DATABASE_URL` | PostgreSQL de Supabase |
+| `AUTH_SECRET` | `openssl rand -base64 32` |
+| `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` | Acceso del dueño (clave de 10+ caracteres, no la demo) |
+| `STORAGE_PROVIDER` | `cloud` |
+| `SUPABASE_URL` / `SUPABASE_SECRET_KEY` / `SUPABASE_STORAGE_BUCKET` | Del paso 2 |
+| `NEXT_PUBLIC_SITE_URL` | Dominio final |
+
+## 4. Crear tablas y administrador (desde tu equipo, una vez)
+Pon las variables de producción en `.env` y ejecuta:
 ```bash
-npx prisma db push
+npm run db:push:pg
+npx prisma generate --schema prisma/schema.postgres.prisma
 npm run db:seed
 ```
+Al terminar, regresa `.env` a local y ejecuta `npm run db:generate`.
 
-## 4. Personalizar sin tocar código
-1. Entra a `https://dominio-del-cliente.com/admin`.
-2. En **Negocio y Marca**, captura nombre, logo, portada, colores HEX, teléfono, WhatsApp, dirección, horarios y costo de envío.
-3. En **Categorías y Menú**, borra los productos demo, crea las categorías reales y sube las fotos y precios del restaurante.
-4. Haz un pedido de prueba desde la tienda pública, confirma que llegue a `/admin/pedidos` y verifica el botón de WhatsApp.
+## 5. Publicar (Vercel)
+- [ ] Usar plan **Pro**: el plan Hobby no permite uso comercial.
+- [ ] *Build Command*: `npm run build:prod`.
+- [ ] Cargar las variables del paso 3, desplegar y conectar el dominio.
+
+## 6. Personalizar en `/admin`
+- [ ] Nombre, logo, portada, colores, teléfono, WhatsApp, dirección, horarios y envío.
+- [ ] Sustituir el menú demo y cancelar + eliminar el pedido demo.
+
+## 7. Validar antes de cobrar
+- [ ] `npm test`, `npm run lint`, `npm run test:e2e` en verde.
+- [ ] `https://dominio/api/health` responde `healthy`.
+- [ ] Subir una foto y confirmar que sigue visible tras redesplegar.
+- [ ] Pedido real desde un celular: llega al tablero y abre WhatsApp al número correcto.
+- [ ] Cancelar y eliminar ese pedido de prueba.
+- [ ] Entregar acceso al dueño y dejar acordado por escrito: quién paga hosting/dominio, soporte, respaldos y aviso de privacidad (se guardan nombre, teléfono y dirección).

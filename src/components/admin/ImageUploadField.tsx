@@ -17,7 +17,7 @@ export function ImageUploadField({
   folder,
   value,
   onChange,
-  aspectHint = "JPG, PNG o WEBP (máx. 5 MB)",
+  aspectHint = "JPG, PNG o WEBP (máx. 4 MB)",
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);

@@ -12,6 +12,7 @@ import {
   XCircle,
   ChefHat,
   PackageCheck,
+  Trash2,
 } from "lucide-react";
 import { formatPrice } from "@/lib/money";
 import {
@@ -129,6 +130,32 @@ export function OrdersBoard({
       router.refresh();
     } catch {
       setError("Error de red al actualizar el pedido.");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function deleteOrder(order: AdminOrderRecord) {
+    const confirmed = window.confirm(
+      `¿Eliminar el pedido ${order.orderNumber}? Esta acción no se puede deshacer.`
+    );
+    if (!confirmed) return;
+
+    setError(null);
+    setUpdatingId(order.id);
+    try {
+      const res = await fetch(`/api/admin/orders/${order.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setError(json.error ?? "No se pudo eliminar el pedido.");
+        return;
+      }
+      setOrders((prev) => prev.filter((o) => o.id !== order.id));
+      router.refresh();
+    } catch {
+      setError("Error de red al eliminar el pedido.");
     } finally {
       setUpdatingId(null);
     }
@@ -361,6 +388,18 @@ export function OrdersBoard({
                     >
                       <XCircle className="w-3.5 h-3.5" />
                       Cancelar
+                    </button>
+                  )}
+
+                  {statusKey === "CANCELLED" && (
+                    <button
+                      type="button"
+                      disabled={isUpdating}
+                      onClick={() => deleteOrder(order)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60 cursor-pointer ml-auto"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Eliminar
                     </button>
                   )}
                 </div>

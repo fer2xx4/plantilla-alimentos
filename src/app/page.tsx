@@ -1,9 +1,12 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { DEFAULT_BUSINESS_CONFIG } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { StorefrontApp } from "@/components/storefront/StorefrontApp";
 
 async function StorefrontLoader() {
+  // El menú vive en la BD: se consulta en cada visita, no durante el build.
+  await connection();
   const [config, categories] = await Promise.all([
     prisma.businessConfig.findUnique({ where: { id: "default" } }),
     prisma.category.findMany({

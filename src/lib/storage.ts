@@ -9,7 +9,8 @@ const ALLOWED_MIME_TYPES: Record<string, string> = {
   "image/webp": ".webp",
 };
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+// Vercel rechaza peticiones de más de 4.5 MB; se deja margen para el multipart.
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB
 
 export interface UploadResult {
   url: string;
@@ -30,7 +31,7 @@ function validateImageFile(file: File): string {
     );
   }
   if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
-    throw new Error("La imagen debe pesar entre 1 byte y 5 MB.");
+    throw new Error("La imagen debe pesar entre 1 byte y 4 MB.");
   }
   return ext;
 }
@@ -64,12 +65,58 @@ class LocalStorageProvider implements StorageProvider {
   }
 }
 
+function requireEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(`Falta la variable de entorno ${name}.`);
+  }
+  return value;
+}
+
+/**
+ * Las claves nuevas (sb_secret_...) no son JWT y van solo en `apikey`.
+ * Las antiguas service_role (JWT) necesitan además `Authorization`.
+ */
+export function supabaseAuthHeaders(key: string): Record<string, string> {
+  return key.startsWith("sb_")
+    ? { apikey: key }
+    : { apikey: key, Authorization: `Bearer ${key}` };
+}
+
+/** Supabase Storage (bucket público) para producción. */
+class SupabaseStorageProvider implements StorageProvider {
+  async saveImage(file: File, folder = "products"): Promise<UploadResult> {
+    const ext = validateImageFile(file);
+    const baseUrl = requireEnv("SUPABASE_URL").replace(/\/+$/, "");
+    const key = requireEnv("SUPABASE_SECRET_KEY");
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET?.trim() || "uploads";
+    const filename = `${randomUUID()}${ext}`;
+    const objectPath = `${bucket}/${sanitizeFolderName(folder)}/${filename}`;
+
+    const response = await fetch(`${baseUrl}/storage/v1/object/${objectPath}`, {
+      method: "POST",
+      headers: { ...supabaseAuthHeaders(key), "Content-Type": file.type },
+      body: await file.arrayBuffer(),
+    });
+
+    if (!response.ok) {
+      console.error("[STORAGE_ERROR]", response.status, await response.text());
+      throw new Error("No se pudo guardar la imagen en la nube.");
+    }
+
+    return {
+      url: `${baseUrl}/storage/v1/object/public/${objectPath}`,
+      filename,
+      mimeType: file.type,
+      size: file.size,
+    };
+  }
+}
+
 export function getStorageProvider(): StorageProvider {
   const provider = getStorageProviderName();
   if (provider === "cloud") {
-    throw new Error(
-      "El adaptador de almacenamiento en la nube aún no está configurado."
-    );
+    return new SupabaseStorageProvider();
   }
   return new LocalStorageProvider();
 }

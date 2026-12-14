@@ -9,6 +9,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:pg-schema": "node scripts/postgres-schema.mjs",
+    "db:push:pg": "npm run db:pg-schema && prisma db push --schema prisma/schema.postgres.prisma",
+    "build:prod": "npm run db:pg-schema && prisma generate --schema prisma/schema.postgres.prisma && next build",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
@@ -28,6 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^24.19.5",

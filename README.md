@@ -41,6 +41,7 @@ Plantilla web modular y profesional para negocios de alimentos y restaurantes, c
 * `npm run build` — Compilación de producción
 * `npm run lint` — Verificación de ESLint
 * `npm test` — Ejecuta la suite de pruebas unitarias con Vitest
+* `npm run test:e2e` — Pruebas E2E con Playwright (la primera vez: `npx playwright install chromium`). Usa `prisma/e2e.db`, no toca `dev.db`
 * `npm run db:studio` — Abre Prisma Studio para explorar la base de datos
 
 ## Documentación

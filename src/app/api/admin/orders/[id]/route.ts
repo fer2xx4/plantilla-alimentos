@@ -34,3 +34,30 @@ export async function PATCH(request: Request, context: RouteContext) {
     return handleApiError(error);
   }
 }
+
+export async function DELETE(_request: Request, context: RouteContext) {
+  try {
+    await requireAdminSession();
+    const { id } = await context.params;
+
+    const existing = await prisma.order.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+    if (!existing) {
+      throw new HttpError("Pedido no encontrado.", 404);
+    }
+    if (existing.status !== "CANCELLED") {
+      throw new HttpError("Solo se pueden eliminar pedidos cancelados.", 409);
+    }
+
+    // Los OrderItem se borran en cascada (ver schema.prisma).
+    await prisma.order.delete({ where: { id } });
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/pedidos");
+    return jsonOk({ id });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

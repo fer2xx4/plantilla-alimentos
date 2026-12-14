@@ -12,6 +12,12 @@ const prisma = new PrismaClient();
 async function main() {
   const adminEmail = process.env.ADMIN_SEED_EMAIL || "admin@ejemplo.com";
   const adminPassword = process.env.ADMIN_SEED_PASSWORD || "Admin1234!";
+  const isPostgres = process.env.DATABASE_URL?.startsWith("postgres") ?? false;
+  if (isPostgres && (adminPassword === "Admin1234!" || adminPassword.length < 10)) {
+    throw new Error(
+      "Define ADMIN_SEED_PASSWORD (mínimo 10 caracteres, distinta a la demo) antes de sembrar producción."
+    );
+  }
   const passwordHash = await bcrypt.hash(adminPassword, 12);
 
   await prisma.user.upsert({
@@ -51,6 +57,12 @@ async function main() {
       deliveryFeeCents: 2500,
     },
   });
+
+  // Si ya hay catálogo, no se tocan menú, precios ni pedidos.
+  if ((await prisma.category.count()) > 0) {
+    console.log("Catálogo existente: solo se actualizó el administrador.");
+    return;
+  }
 
   const categories = [
     {

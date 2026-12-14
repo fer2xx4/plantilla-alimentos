@@ -37,6 +37,9 @@ yarn-error.log*
 # local SQLite database & uploaded media (client-specific runtime assets)
 /prisma/*.db
 /prisma/*.db-journal
+/prisma/schema.postgres.prisma
+/test-results/
+/playwright-report/
 /public/uploads/*
 !/public/uploads/.gitkeep
 
