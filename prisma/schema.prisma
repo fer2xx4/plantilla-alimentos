@@ -104,3 +104,12 @@ model OrderItem {
 
   @@index([orderId])
 }
+
+// Contadores para limitar intentos (login y pedidos) por IP.
+model RateLimit {
+  key     String   @id
+  count   Int      @default(1)
+  resetAt DateTime
+
+  @@index([resetAt])
+}

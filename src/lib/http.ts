@@ -21,10 +21,24 @@ export function jsonError(message: string, status = 400, details?: unknown) {
   );
 }
 
+export class RateLimitError extends Error {
+  retryAfterSeconds: number;
+  constructor(retryAfterSeconds: number) {
+    const minutes = Math.ceil(retryAfterSeconds / 60);
+    super(`Demasiados intentos. Espera ${minutes} min e inténtalo de nuevo.`);
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
 export function handleApiError(error: unknown) {
   unstable_rethrow(error);
   if (error instanceof ZodError) {
     return jsonError("Datos inválidos.", 400, error.flatten().fieldErrors);
+  }
+  if (error instanceof RateLimitError) {
+    const response = jsonError(error.message, 429);
+    response.headers.set("Retry-After", String(error.retryAfterSeconds));
+    return response;
   }
   if (error instanceof HttpError) {
     return jsonError(error.message, error.status);

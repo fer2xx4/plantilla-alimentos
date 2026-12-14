@@ -48,6 +48,7 @@ src/
 1. **Cálculo de totales en servidor**: Nunca se confía en precios enviados por el navegador; `POST /api/orders` lee precios reales de BD, valida disponibilidad y calcula subtotales y totales en centavos.
 2. **Sesiones seguras**: Tokens JWT firmados (`HS256` con `jose`) guardados en cookies `httpOnly`, `sameSite: "lax"`.
 3. **Subida de imágenes desacoplada**: `StorageProvider` valida tipo MIME (`jpg/png/webp`) y tamaño antes de guardar, en disco local (`public/uploads`) o en Supabase Storage (`STORAGE_PROVIDER="cloud"`); máximo 4 MB.
+4. **Límite de intentos**: por IP, guardado en BD (`RateLimit`): 10 logins cada 15 min y 10 pedidos cada 10 min. Se ajusta en `src/lib/rate-limit.ts`.
 
 ## 4. Flujo para Clonar la Plantilla a un Cliente Nuevo
 

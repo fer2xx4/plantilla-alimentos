@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { handleApiError, HttpError, jsonOk } from "@/lib/http";
 import { calculateOrderTotals } from "@/lib/money";
 import { generateOrderNumber, resolveOrderItems } from "@/lib/orders";
+import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { createOrderSchema } from "@/lib/validations";
 
 export async function POST(request: Request) {
@@ -67,6 +68,9 @@ export async function POST(request: Request) {
       input.deliveryType === "DELIVERY" ? config.deliveryFeeCents : 0;
 
     const totals = calculateOrderTotals(resolvedItems, deliveryFeeCents);
+
+    // Solo cuentan los pedidos válidos: un error al llenar datos no gasta intentos.
+    await enforceRateLimit(request, RATE_LIMITS.order);
 
     const created = await prisma.order.create({
       data: {
