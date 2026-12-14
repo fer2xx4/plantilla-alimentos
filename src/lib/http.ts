@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
 
 export class HttpError extends Error {
@@ -21,6 +22,7 @@ export function jsonError(message: string, status = 400, details?: unknown) {
 }
 
 export function handleApiError(error: unknown) {
+  unstable_rethrow(error);
   if (error instanceof ZodError) {
     return jsonError("Datos inválidos.", 400, error.flatten().fieldErrors);
   }

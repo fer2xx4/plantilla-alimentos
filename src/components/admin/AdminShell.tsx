@@ -1,11 +1,17 @@
 import Link from "next/link";
-import { LayoutDashboard, Store, UtensilsCrossed, ExternalLink } from "lucide-react";
+import {
+  LayoutDashboard,
+  Store,
+  UtensilsCrossed,
+  ShoppingBag,
+  ExternalLink,
+} from "lucide-react";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 
 interface AdminShellProps {
   businessName: string;
   userEmail: string;
-  activeTab: "overview" | "business" | "catalog";
+  activeTab: "overview" | "orders" | "business" | "catalog";
   children: React.ReactNode;
 }
 
@@ -17,16 +23,22 @@ const NAV_ITEMS = [
     icon: LayoutDashboard,
   },
   {
-    key: "business" as const,
-    href: "/admin/negocio",
-    label: "Negocio y Marca",
-    icon: Store,
+    key: "orders" as const,
+    href: "/admin/pedidos",
+    label: "Pedidos",
+    icon: ShoppingBag,
   },
   {
     key: "catalog" as const,
     href: "/admin/catalogo",
     label: "Categorías y Menú",
     icon: UtensilsCrossed,
+  },
+  {
+    key: "business" as const,
+    href: "/admin/negocio",
+    label: "Negocio y Marca",
+    icon: Store,
   },
 ];
 

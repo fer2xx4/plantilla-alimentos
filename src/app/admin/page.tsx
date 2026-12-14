@@ -1,7 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Package, Layers, ShoppingBag, Store, ArrowRight } from "lucide-react";
+import {
+  Package,
+  Layers,
+  ShoppingBag,
+  Store,
+  ArrowRight,
+  Clock,
+} from "lucide-react";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -12,12 +19,13 @@ async function AdminDashboardContent() {
     redirect("/admin/login");
   }
 
-  const [config, categoriesCount, productsCount, ordersCount] =
+  const [config, categoriesCount, productsCount, ordersCount, pendingCount] =
     await Promise.all([
       prisma.businessConfig.findUnique({ where: { id: "default" } }),
       prisma.category.count(),
       prisma.product.count(),
       prisma.order.count(),
+      prisma.order.count({ where: { status: "PENDING" } }),
     ]);
 
   const businessName = config?.name ?? "Plantilla Alimentos";
@@ -36,14 +44,24 @@ async function AdminDashboardContent() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5">
+            <div className="flex items-center justify-between text-amber-800 text-sm">
+              <span>Pedidos pendientes</span>
+              <Clock className="w-4 h-4" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-amber-950">
+              {pendingCount}
+            </p>
+          </div>
+
           <div className="rounded-xl border border-stone-200 bg-white p-5">
             <div className="flex items-center justify-between text-stone-500 text-sm">
-              <span>Categorías</span>
-              <Layers className="w-4 h-4" />
+              <span>Total pedidos</span>
+              <ShoppingBag className="w-4 h-4" />
             </div>
             <p className="mt-2 text-2xl font-bold text-stone-900">
-              {categoriesCount}
+              {ordersCount}
             </p>
           </div>
 
@@ -59,28 +77,28 @@ async function AdminDashboardContent() {
 
           <div className="rounded-xl border border-stone-200 bg-white p-5">
             <div className="flex items-center justify-between text-stone-500 text-sm">
-              <span>Pedidos registrados</span>
-              <ShoppingBag className="w-4 h-4" />
+              <span>Categorías</span>
+              <Layers className="w-4 h-4" />
             </div>
             <p className="mt-2 text-2xl font-bold text-stone-900">
-              {ordersCount}
+              {categoriesCount}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Link
-            href="/admin/negocio"
+            href="/admin/pedidos"
             className="group rounded-2xl border border-stone-200 bg-white p-6 hover:border-orange-300 hover:shadow-sm transition flex items-start justify-between gap-4"
           >
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 text-stone-900 font-semibold">
-                <Store className="w-5 h-5 text-orange-600" />
-                Personalizar Negocio y Marca
+                <ShoppingBag className="w-5 h-5 text-orange-600" />
+                Atender Pedidos
               </div>
               <p className="text-sm text-stone-600">
-                Cambia el nombre del restaurante, sube logo/portada, define los
-                colores del tema y horarios de atención.
+                Revisa órdenes nuevas, pasa a cocina y marca entregas
+                completadas.
               </p>
             </div>
             <ArrowRight className="w-5 h-5 text-stone-400 group-hover:text-orange-600 shrink-0 mt-1 transition" />
@@ -93,11 +111,27 @@ async function AdminDashboardContent() {
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 text-stone-900 font-semibold">
                 <Package className="w-5 h-5 text-orange-600" />
-                Gestionar Categorías y Menú
+                Categorías y Menú
               </div>
               <p className="text-sm text-stone-600">
-                Agrega categorías, crea o edita tarjetas de platillos con sus
-                fotografías, precios y disponibilidad.
+                Crea o edita tarjetas de platillos con fotografías, precios y
+                disponibilidad.
+              </p>
+            </div>
+            <ArrowRight className="w-5 h-5 text-stone-400 group-hover:text-orange-600 shrink-0 mt-1 transition" />
+          </Link>
+
+          <Link
+            href="/admin/negocio"
+            className="group rounded-2xl border border-stone-200 bg-white p-6 hover:border-orange-300 hover:shadow-sm transition flex items-start justify-between gap-4"
+          >
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 text-stone-900 font-semibold">
+                <Store className="w-5 h-5 text-orange-600" />
+                Negocio y Marca
+              </div>
+              <p className="text-sm text-stone-600">
+                Cambia nombre, sube logo/portada, colores del tema y horarios.
               </p>
             </div>
             <ArrowRight className="w-5 h-5 text-stone-400 group-hover:text-orange-600 shrink-0 mt-1 transition" />

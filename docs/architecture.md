@@ -7,21 +7,29 @@ Esta aplicación está diseñada como una **plantilla reutilizable (white-label)
 ```
 src/
 ├── app/
-│   ├── page.tsx                  # Tienda pública (catálogo y pedidos)
+│   ├── page.tsx                  # Tienda pública interactiva (menú, carrito y checkout)
 │   ├── admin/
 │   │   ├── login/page.tsx        # Inicio de sesión administrativo
-│   │   └── page.tsx              # Panel de administración protegido
+│   │   ├── page.tsx              # Resumen administrativo con métricas
+│   │   ├── pedidos/page.tsx      # Tablero de pedidos y cambio de estados
+│   │   ├── catalogo/page.tsx     # CRUD de categorías, platillos, fotos y precios
+│   │   └── negocio/page.tsx      # Identidad, logo, colores HEX, horarios y entregas
 │   └── api/
 │       ├── health/route.ts       # Health check de aplicación y base de datos
-│       └── auth/                 # Login, logout y sesión actual
+│       ├── orders/route.ts       # Registro público de pedidos (cálculo en servidor)
+│       ├── auth/                 # Login, logout y sesión actual
+│       └── admin/                # Endpoints protegidos (business, categories, products, orders, upload)
 ├── components/
-│   └── admin/                    # Componentes de interfaz del panel admin
+│   ├── admin/                    # Shell, formularios de negocio, catálogo y tablero de pedidos
+│   └── storefront/               # Menú filtrable, carrito y confirmación de pedido
 └── lib/
     ├── auth.ts                   # Hashing bcrypt + JWT (jose) en cookie HTTP-only
+    ├── catalog.ts                # Generación de slugs únicos y defaults del negocio
     ├── db.ts                     # Cliente singleton de Prisma
     ├── env.ts                    # Lectura validada de variables de entorno
     ├── http.ts                   # Respuestas JSON y manejo centralizado de errores
     ├── money.ts                  # Operaciones financieras en centavos enteros
+    ├── orders.ts                 # Folios, resolución de precios en servidor y resumen WhatsApp
     ├── slug.ts                   # Generación de slugs URL-safe
     ├── storage.ts                # Adaptador de subida de imágenes (local / futuro cloud)
     └── validations.ts            # Esquemas Zod compartidos entre cliente y servidor
@@ -29,21 +37,18 @@ src/
 
 ## 2. Modelo de Datos (Relacional con Prisma)
 
-* **`BusinessConfig`**: Identidad del negocio (nombre, eslogan, colores HEX, logo, horarios, teléfono/WhatsApp, envío/recoger).
+* **`BusinessConfig`**: Identidad del negocio (nombre, eslogan, colores HEX, logo, portada, horarios, teléfono/WhatsApp, envío/recoger, costo de envío).
 * **`User`**: Administradores con contraseña cifrada (`bcryptjs`).
 * **`Category`**: Categorías del menú ordenables (`sortOrder`).
-* **`Product`**: Platillos/productos con `priceCents` entero (evita errores de punto flotante).
-* **`Order` y `OrderItem`**: Pedidos con folio único, estado (`PENDING`, `PREPARING`, `READY`, `DELIVERED`, `CANCELLED`) y **snapshot** de nombre y precio unitario en `OrderItem` para preservar el historial financiero aunque el menú cambie después.
+* **`Product`**: Platillos/productos con `priceCents` entero (evita errores de punto flotante) y bandera `isAvailable`.
+* **`Order` y `OrderItem`**: Pedidos con folio único (`PED-YYMMDD-XXXX`), estado (`PENDING`, `PREPARING`, `READY`, `DELIVERED`, `CANCELLED`) y **snapshot** de nombre y precio unitario en `OrderItem` para preservar el historial financiero aunque el menú cambie después.
 
 ## 3. Principios de Seguridad e Integridad
 
-1. **Cálculo de totales en servidor**: Nunca se confía en precios enviados por el navegador; el servidor lee los precios reales de BD y calcula subtotales y totales en centavos.
+1. **Cálculo de totales en servidor**: Nunca se confía en precios enviados por el navegador; `POST /api/orders` lee precios reales de BD, valida disponibilidad y calcula subtotales y totales en centavos.
 2. **Sesiones seguras**: Tokens JWT firmados (`HS256` con `jose`) guardados en cookies `httpOnly`, `sameSite: "lax"`.
 3. **Subida de imágenes desacoplada**: `StorageProvider` valida tipo MIME (`jpg/png/webp`) y tamaño máximo (5 MB) antes de escribir en `public/uploads`, lista para conectarse a Cloudinary o Supabase Storage en producción.
 
 ## 4. Flujo para Clonar la Plantilla a un Cliente Nuevo
 
-1. En GitHub, usar el repositorio privado `plantilla-alimentos` como **Template Repository** (*Use this template*) para crear un repositorio independiente del cliente.
-2. Configurar `.env` del cliente (`DATABASE_URL` apuntando a su PostgreSQL en producción, `AUTH_SECRET` único y credenciales iniciales).
-3. Ejecutar `npx prisma db push` y `npm run db:seed`.
-4. Entrar a `/admin` para personalizar marca, colores, categorías y subir fotos reales del menú.
+Consulta la guía paso a paso en [docs/client-checklist.md](client-checklist.md).
