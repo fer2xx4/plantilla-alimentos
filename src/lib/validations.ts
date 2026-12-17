@@ -75,6 +75,15 @@ export const createOrderSchema = z
           productId: z.string().min(1),
           quantity: z.number().int().min(1).max(99),
           notes: z.string().trim().max(160).optional().nullable(),
+          options: z
+            .array(
+              z.object({
+                optionId: z.string().min(1),
+                quantity: z.number().int().min(1).max(12),
+              })
+            )
+            .max(30)
+            .optional(),
         })
       )
       .min(1, "Agrega al menos un producto al pedido."),

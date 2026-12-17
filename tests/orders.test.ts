@@ -25,6 +25,7 @@ describe("order helpers", () => {
         quantity: 2,
         notes: "sin cebolla",
         lineTotalCents: 27000,
+        options: [],
       },
     ]);
 
@@ -58,6 +59,10 @@ describe("order helpers", () => {
           quantity: 2,
           lineTotalCents: 27000,
           notes: "sin cebolla",
+          options: [
+            { groupName: "Extras", optionName: "Guacamole", quantity: 1 },
+            { groupName: "Extras", optionName: "Queso", quantity: 2 },
+          ],
         },
       ],
     });
@@ -67,5 +72,6 @@ describe("order helpers", () => {
     expect(decoded).toContain("PED-261214-ABCD");
     expect(decoded).toContain("Av. Reforma 100");
     expect(decoded).toContain("295.00");
+    expect(decoded).toContain("   - Extras: Guacamole, Queso x2");
   });
 });

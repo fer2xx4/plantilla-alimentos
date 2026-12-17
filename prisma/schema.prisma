@@ -64,6 +64,7 @@ model Product {
   isFeatured  Boolean     @default(false)
   sortOrder   Int         @default(0)
   orderItems  OrderItem[]
+  optionGroups ProductOptionGroup[]
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -101,6 +102,7 @@ model OrderItem {
   quantity       Int
   notes          String?
   lineTotalCents Int
+  options        OrderItemOption[]
 
   @@index([orderId])
 }
@@ -112,4 +114,60 @@ model RateLimit {
   resetAt DateTime
 
   @@index([resetAt])
+}
+
+// Lista reutilizable de opciones ("Cerveza", "Polvo", "Base de michelada"...).
+// Se define una vez y se conecta a varios productos.
+model OptionGroup {
+  id        String               @id @default(cuid())
+  name      String
+  sortOrder Int                  @default(0)
+  options   Option[]
+  products  ProductOptionGroup[]
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+}
+
+model Option {
+  id              String      @id @default(cuid())
+  groupId         String
+  group           OptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name            String
+  priceDeltaCents Int         @default(0)
+  isAvailable     Boolean     @default(true)
+  sortOrder       Int         @default(0)
+
+  @@index([groupId])
+}
+
+// Un paso del producto: usa una lista y define las reglas de ese producto
+// (por ejemplo, 1 cerveza en una michelada y 6 en una charola).
+model ProductOptionGroup {
+  id          String      @id @default(cuid())
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  groupId     String
+  group       OptionGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  title       String?
+  minSelect   Int         @default(0)
+  maxSelect   Int         @default(1)
+  allowRepeat Boolean     @default(false)
+  sortOrder   Int         @default(0)
+
+  @@unique([productId, groupId])
+  @@index([productId])
+}
+
+// Copia de lo que el cliente eligió, para que el historial no cambie
+// aunque después se editen o borren opciones.
+model OrderItemOption {
+  id              String    @id @default(cuid())
+  orderItemId     String
+  orderItem       OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  groupName       String
+  optionName      String
+  quantity        Int       @default(1)
+  priceDeltaCents Int       @default(0)
+
+  @@index([orderItemId])
 }

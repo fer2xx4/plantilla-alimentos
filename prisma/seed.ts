@@ -195,6 +195,34 @@ async function main() {
     });
   }
 
+  // Ejemplo de opciones: extras opcionales para los tacos.
+  const tacosProduct = productMap.get("orden-tacos-especiales");
+  if (tacosProduct) {
+    const extras = await prisma.optionGroup.create({
+      data: {
+        name: "Extras de tacos",
+        options: {
+          create: [
+            { name: "Guacamole extra", priceDeltaCents: 2500, sortOrder: 1 },
+            { name: "Queso fundido", priceDeltaCents: 2000, sortOrder: 2 },
+            { name: "Salsa habanero", priceDeltaCents: 0, sortOrder: 3 },
+          ],
+        },
+      },
+    });
+    await prisma.productOptionGroup.create({
+      data: {
+        productId: tacosProduct.id,
+        groupId: extras.id,
+        title: "Agrega extras (opcional)",
+        minSelect: 0,
+        maxSelect: 3,
+        allowRepeat: false,
+        sortOrder: 1,
+      },
+    });
+  }
+
   const existingOrder = await prisma.order.findUnique({
     where: { orderNumber: "PED-DEMO-001" },
   });

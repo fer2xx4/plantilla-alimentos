@@ -24,7 +24,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const updated = await prisma.order.update({
       where: { id },
       data: { status },
-      include: { items: true },
+      include: { items: { include: { options: true } } },
     });
 
     revalidatePath("/admin");

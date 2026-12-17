@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       },
       orderBy: { createdAt: "desc" },
       include: {
-        items: true,
+        items: { include: { options: true } },
       },
     });
 

@@ -16,7 +16,7 @@ async function OrdersAdminContent() {
     prisma.businessConfig.findUnique({ where: { id: "default" } }),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
-      include: { items: true },
+      include: { items: { include: { options: true } } },
     }),
   ]);
 

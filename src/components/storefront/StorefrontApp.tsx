@@ -85,6 +85,12 @@ interface ConfirmedOrder {
     quantity: number;
     lineTotalCents: number;
     notes: string | null;
+    options?: Array<{
+      id: string;
+      groupName: string;
+      optionName: string;
+      quantity: number;
+    }>;
   }>;
 }
 

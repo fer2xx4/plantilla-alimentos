@@ -1,5 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { formatPrice } from "@/lib/money";
+import {
+  formatOptionLines,
+  resolveSelections,
+  type ProductOptionLinkSnapshot,
+  type RequestedOption,
+  type ResolvedOption,
+} from "@/lib/options";
 import type { DeliveryType, OrderStatus, PaymentMethod } from "@/lib/validations";
 
 export const ORDER_STATUS_META: Record<
@@ -50,6 +57,7 @@ export interface RequestedOrderItem {
   productId: string;
   quantity: number;
   notes?: string | null;
+  options?: RequestedOption[];
 }
 
 export interface CatalogProductSnapshot {
@@ -57,6 +65,7 @@ export interface CatalogProductSnapshot {
   name: string;
   priceCents: number;
   isAvailable: boolean;
+  optionGroups?: ProductOptionLinkSnapshot[];
 }
 
 export interface ResolvedOrderItem {
@@ -66,6 +75,7 @@ export interface ResolvedOrderItem {
   quantity: number;
   notes: string | null;
   lineTotalCents: number;
+  options: ResolvedOption[];
 }
 
 /**
@@ -86,13 +96,19 @@ export function resolveOrderItems(
     if (!product.isAvailable) {
       throw new Error(`PRODUCT_UNAVAILABLE:${product.name}`);
     }
+    const { options, extraCents } = resolveSelections(
+      product.optionGroups ?? [],
+      req.options
+    );
+    const unitPriceCents = product.priceCents + extraCents;
     return {
       productId: product.id,
       productName: product.name,
-      unitPriceCents: product.priceCents,
+      unitPriceCents,
       quantity: req.quantity,
       notes: req.notes?.trim() || null,
-      lineTotalCents: product.priceCents * req.quantity,
+      lineTotalCents: unitPriceCents * req.quantity,
+      options,
     };
   });
 }
@@ -113,6 +129,7 @@ export interface WhatsappOrderSummaryInput {
     quantity: number;
     lineTotalCents: number;
     notes?: string | null;
+    options?: Array<{ groupName: string; optionName: string; quantity: number }>;
   }>;
 }
 
@@ -143,6 +160,9 @@ export function buildWhatsappOrderUrl(
         order.currency
       )}`
     );
+    for (const line of formatOptionLines(item.options ?? [])) {
+      lines.push(`   - ${line}`);
+    }
   }
 
   if (order.notes) {

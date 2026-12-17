@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { formatPrice } from "@/lib/money";
+import { formatOptionLines } from "@/lib/options";
 import {
   DELIVERY_TYPE_LABELS,
   ORDER_STATUS_META,
@@ -48,6 +49,12 @@ export interface AdminOrderRecord {
     quantity: number;
     notes: string | null;
     lineTotalCents: number;
+    options: Array<{
+      id: string;
+      groupName: string;
+      optionName: string;
+      quantity: number;
+    }>;
   }>;
 }
 
@@ -327,6 +334,11 @@ export function OrdersBoard({
                           <span className="font-medium text-stone-900">
                             {item.quantity}x {item.productName}
                           </span>
+                          {formatOptionLines(item.options ?? []).map((line) => (
+                            <p key={line} className="text-xs text-stone-600">
+                              {line}
+                            </p>
+                          ))}
                           {item.notes && (
                             <p className="text-xs text-stone-500">
                               Nota: {item.notes}

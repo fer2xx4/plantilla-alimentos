@@ -14,6 +14,14 @@ export async function GET() {
         category: {
           select: { id: true, name: true },
         },
+        optionGroups: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            group: {
+              include: { options: { orderBy: { sortOrder: "asc" } } },
+            },
+          },
+        },
       },
     });
     return jsonOk(products);

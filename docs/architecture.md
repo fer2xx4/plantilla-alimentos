@@ -57,3 +57,14 @@ Consulta la guía paso a paso en [docs/client-checklist.md](client-checklist.md)
 ## Tema visual (claro / oscuro / sistema)
 
 Los colores de la tienda salen de variables CSS en `src/app/globals.css` (`--page`, `--surface`, `--ink`, `--brand`...). El visitante elige Claro, Oscuro o Sistema con `ThemeToggle`; la elección se guarda en su navegador. `--brand` y `--accent` vienen de la configuración del negocio, y el color del texto sobre ellos se calcula solo (`src/lib/color.ts`). La tienda no muestra ningún enlace al panel: se entra escribiendo `/admin`.
+
+## Opciones de producto (pedido por pasos)
+
+Un producto puede tener **pasos** (por ejemplo: base, cerveza, polvo, "quitar ingredientes"). Se modela con tres piezas:
+
+- `OptionGroup` + `Option`: una lista reutilizable ("Cerveza": Corona, Modelo...). Se escribe una sola vez y se conecta a muchos productos; cada opción puede sumar precio y marcarse como agotada.
+- `ProductOptionGroup`: conecta una lista a un producto y define las reglas **de ese producto** (mínimo, máximo y si se puede repetir). Así una michelada pide 1 cerveza y una charola six pide 6.
+- `OrderItemOption`: copia de lo que el cliente eligió, para que el historial no cambie si luego se edita el menú.
+
+El servidor valida todo en `src/lib/options.ts` (`resolveSelections`) y calcula el precio; el navegador nunca decide cuánto cuesta.
+

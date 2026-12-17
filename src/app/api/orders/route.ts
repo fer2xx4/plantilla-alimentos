@@ -3,6 +3,7 @@ import { DEFAULT_BUSINESS_CONFIG } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { handleApiError, HttpError, jsonOk } from "@/lib/http";
 import { calculateOrderTotals } from "@/lib/money";
+import { OptionSelectionError } from "@/lib/options";
 import { generateOrderNumber, resolveOrderItems } from "@/lib/orders";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { createOrderSchema } from "@/lib/validations";
@@ -39,6 +40,28 @@ export async function POST(request: Request) {
         name: true,
         priceCents: true,
         isAvailable: true,
+        optionGroups: {
+          orderBy: { sortOrder: "asc" },
+          select: {
+            minSelect: true,
+            maxSelect: true,
+            allowRepeat: true,
+            group: {
+              select: {
+                name: true,
+                options: {
+                  orderBy: { sortOrder: "asc" },
+                  select: {
+                    id: true,
+                    name: true,
+                    priceDeltaCents: true,
+                    isAvailable: true,
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -46,6 +69,9 @@ export async function POST(request: Request) {
     try {
       resolvedItems = resolveOrderItems(input.items, catalogProducts);
     } catch (err) {
+      if (err instanceof OptionSelectionError) {
+        throw new HttpError(err.message, err.status);
+      }
       if (err instanceof Error) {
         if (err.message.startsWith("PRODUCT_NOT_FOUND:")) {
           throw new HttpError(
@@ -89,11 +115,14 @@ export async function POST(request: Request) {
         deliveryFeeCents: totals.deliveryFeeCents,
         totalCents: totals.totalCents,
         items: {
-          create: resolvedItems,
+          create: resolvedItems.map(({ options, ...item }) => ({
+            ...item,
+            options: { create: options },
+          })),
         },
       },
       include: {
-        items: true,
+        items: { include: { options: true } },
       },
     });
 
