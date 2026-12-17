@@ -7,7 +7,7 @@ export const DEFAULT_BUSINESS_CONFIG = {
   tagline: "Comida recién hecha, lista para disfrutar",
   description: "Personaliza este texto desde el panel de administración.",
   primaryColor: "#ea580c",
-  accentColor: "#1c1917",
+  accentColor: "#fbbf24",
   logoUrl: null as string | null,
   heroImageUrl: null as string | null,
   phone: "55 0000 0000",

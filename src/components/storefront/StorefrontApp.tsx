@@ -1,11 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { FormEvent, useMemo, useState } from "react";
+import { CSSProperties, FormEvent, useMemo, useState } from "react";
 import {
   UtensilsCrossed,
-  ShieldCheck,
   Clock,
   MapPin,
   Phone,
@@ -18,6 +16,7 @@ import {
   CheckCircle2,
   MessageCircle,
 } from "lucide-react";
+import { readableTextOn } from "@/lib/color";
 import { formatPrice } from "@/lib/money";
 import {
   buildWhatsappOrderUrl,
@@ -25,6 +24,7 @@ import {
   PAYMENT_METHOD_LABELS,
 } from "@/lib/orders";
 import type { DeliveryType, PaymentMethod } from "@/lib/validations";
+import { ThemeToggle } from "./ThemeToggle";
 
 export interface StorefrontConfig {
   name: string;
@@ -259,14 +259,25 @@ export function StorefrontApp({
       })
     : null;
 
+  const brandStyle = {
+    "--brand": config.primaryColor,
+    "--on-brand": readableTextOn(config.primaryColor),
+    "--accent": config.accentColor,
+    "--on-accent": readableTextOn(config.accentColor),
+  } as CSSProperties;
+  const heroInk = config.heroImageUrl ? "#ffffff" : "var(--on-brand)";
+
   return (
-    <div className="min-h-screen flex flex-col pb-24 sm:pb-10">
+    <div
+      style={brandStyle}
+      className="storefront min-h-screen flex flex-col bg-page text-ink pb-24 sm:pb-10"
+    >
       {/* Header */}
-      <header className="border-b border-stone-200 bg-white/95 backdrop-blur sticky top-0 z-20">
+      <header className="border-b border-line bg-page/90 backdrop-blur sticky top-0 z-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {config.logoUrl ? (
-              <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-stone-200 bg-white shrink-0">
+              <div className="relative w-10 h-10 rounded-full overflow-hidden border border-line bg-surface shrink-0">
                 <Image
                   src={config.logoUrl}
                   alt={config.name}
@@ -276,247 +287,247 @@ export function StorefrontApp({
                 />
               </div>
             ) : (
-              <span
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0"
-                style={{ backgroundColor: config.primaryColor }}
-              >
+              <span className="w-10 h-10 rounded-full flex items-center justify-center bg-brand text-on-brand shrink-0">
                 <UtensilsCrossed className="w-5 h-5" />
               </span>
             )}
             <div className="min-w-0">
-              <p className="font-bold text-stone-900 leading-tight truncate">
+              <p className="font-extrabold tracking-tight leading-tight truncate">
                 {config.name}
               </p>
-              <p className="text-xs text-stone-500 truncate">
+              <p className="flex items-center gap-1.5 text-xs text-muted truncate">
+                <span
+                  aria-hidden
+                  className={`inline-block w-2 h-2 rounded-full ${
+                    config.isOpen ? "bg-ok" : "bg-muted"
+                  }`}
+                />
                 {config.isOpen ? "Abierto ahora" : "Cerrado por el momento"}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition cursor-pointer"
-              style={{ backgroundColor: config.primaryColor }}
+              aria-label={`Pedido ${totalItemsCount}`}
+              className="inline-flex items-center gap-2 rounded-full bg-brand text-on-brand px-3.5 py-2 text-sm font-bold transition hover:opacity-90 cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               <span className="hidden sm:inline">Pedido</span>
-              <span className="rounded-full bg-black/20 px-2 py-0.5 text-xs">
+              <span className="rounded-full bg-black/25 text-white px-2 py-0.5 text-xs">
                 {totalItemsCount}
               </span>
             </button>
-
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100 transition"
-              title="Panel de administración"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span className="hidden md:inline">Admin</span>
-            </Link>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-8">
         {/* Hero */}
-        <section className="rounded-2xl bg-white border border-stone-200 overflow-hidden shadow-sm">
-          {config.heroImageUrl && (
-            <div className="relative h-48 sm:h-64 w-full bg-stone-100">
+        <section
+          className="relative overflow-hidden rounded-[2rem] bg-brand"
+          style={{ color: heroInk }}
+        >
+          {config.heroImageUrl ? (
+            <>
               <Image
                 src={config.heroImageUrl}
-                alt={config.name}
+                alt=""
                 fill
                 unoptimized
+                priority
                 className="object-cover"
               />
-            </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
+            </>
+          ) : (
+            <div
+              aria-hidden
+              className="absolute inset-0"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(135deg, rgb(0 0 0 / 0.1) 0 14px, transparent 14px 28px)",
+              }}
+            />
           )}
 
-          <div className="p-6 sm:p-8">
-            <span
-              className="inline-block text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full text-white mb-4"
-              style={{
-                backgroundColor: config.isOpen
-                  ? config.primaryColor
-                  : "#57534e",
-              }}
-            >
+          <div className="relative px-6 py-10 sm:px-10 sm:py-14 sm:min-h-[22rem] flex flex-col justify-end">
+            <span className="inline-flex items-center gap-2 self-start rounded-full bg-black/30 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
+              <span
+                aria-hidden
+                className={`w-2 h-2 rounded-full ${
+                  config.isOpen ? "bg-ok" : "bg-white/60"
+                }`}
+              />
               {config.isOpen ? "Menú disponible para pedir" : "Cerrado ahora"}
             </span>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900">
+            <h1
+              className="mt-4 text-4xl sm:text-6xl font-black tracking-tighter leading-[0.95] text-balance"
+              style={{ textShadow: "3px 3px 0 rgb(0 0 0 / 0.35)" }}
+            >
               {config.name}
             </h1>
-            <p className="mt-2 text-lg text-stone-600">{config.tagline}</p>
-            <p className="mt-3 text-sm text-stone-500 max-w-2xl">
+            <p className="mt-3 text-lg sm:text-xl font-semibold max-w-xl">
+              {config.tagline}
+            </p>
+            <p className="mt-2 text-sm opacity-90 max-w-xl">
               {config.description}
             </p>
 
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-stone-600 pt-5 border-t border-stone-100">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-stone-400 shrink-0" />
-                <span>{config.openingHours}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-stone-400 shrink-0" />
-                <span>{config.address}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-stone-400 shrink-0" />
-                <span>{config.phone}</span>
-              </div>
+            <div className="mt-6 flex flex-wrap gap-2 text-sm">
+              {[
+                { Icon: Clock, text: config.openingHours },
+                { Icon: MapPin, text: config.address },
+                { Icon: Phone, text: config.phone },
+              ].map(({ Icon, text }) => (
+                <span
+                  key={text}
+                  className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-1.5 text-white backdrop-blur-sm"
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {text}
+                </span>
+              ))}
             </div>
           </div>
         </section>
 
         {!canOrder && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="rounded-2xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm">
             Por el momento no estamos recibiendo pedidos en línea, pero puedes
             consultar nuestro menú.
           </div>
         )}
 
         {/* Filter Bar */}
-        <section className="space-y-4">
+        <section
+          id="menu"
+          className="sticky top-16 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-page/90 backdrop-blur border-b border-line"
+        >
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              <button
-                type="button"
-                onClick={() => setSelectedCategoryId("ALL")}
-                className={`px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition cursor-pointer ${
-                  selectedCategoryId === "ALL"
-                    ? "text-white shadow-xs"
-                    : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-100"
-                }`}
-                style={
-                  selectedCategoryId === "ALL"
-                    ? { backgroundColor: config.primaryColor }
-                    : undefined
-                }
-              >
-                Todo el menú
-              </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategoryId(cat.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition cursor-pointer ${
-                    selectedCategoryId === cat.id
-                      ? "text-white shadow-xs"
-                      : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-100"
-                  }`}
-                  style={
-                    selectedCategoryId === cat.id
-                      ? { backgroundColor: config.primaryColor }
-                      : undefined
-                  }
-                >
-                  {cat.name}
-                </button>
-              ))}
+            <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
+              {[{ id: "ALL", name: "Todo el menú" }, ...categories].map(
+                (cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategoryId(cat.id)}
+                    aria-pressed={selectedCategoryId === cat.id}
+                    className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                      selectedCategoryId === cat.id
+                        ? "bg-brand text-on-brand"
+                        : "bg-surface-2 text-ink hover:bg-line"
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                )
+              )}
             </div>
 
             <div className="relative sm:w-64 shrink-0">
-              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar platillo..."
-                className="w-full rounded-xl border border-stone-300 bg-white pl-9 pr-3 py-2 text-sm"
+                placeholder="Buscar en el menú..."
+                className="sf-field !pl-9 !rounded-full"
               />
             </div>
           </div>
         </section>
 
         {/* Menu Sections */}
-        <section className="space-y-10">
+        <section className="space-y-12">
           {visibleCategories.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-sm text-stone-500">
+            <div className="rounded-3xl border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
               No encontramos platillos que coincidan con tu búsqueda.
             </div>
           ) : (
             visibleCategories.map((category) => (
-              <div key={category.id} className="space-y-4">
-                <div>
-                  <h2 className="text-xl font-bold text-stone-900">
-                    {category.name}
-                  </h2>
-                  {category.description && (
-                    <p className="text-sm text-stone-500">
-                      {category.description}
-                    </p>
-                  )}
+              <div key={category.id} className="space-y-5">
+                <div className="flex items-end justify-between gap-4 border-b-4 border-brand pb-2">
+                  <div>
+                    <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+                      {category.name}
+                    </h2>
+                    {category.description && (
+                      <p className="text-sm text-muted">
+                        {category.description}
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-xs text-muted shrink-0">
+                    {category.products.length}{" "}
+                    {category.products.length === 1 ? "opción" : "opciones"}
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {category.products.map((product) => {
                     const inCart = cart[product.id];
                     return (
                       <article
                         key={product.id}
-                        className="rounded-2xl border border-stone-200 bg-white overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition"
+                        className="flex flex-col overflow-hidden rounded-3xl border border-line bg-surface transition-colors hover:border-brand/70"
                       >
-                        <div>
+                        <div className="relative aspect-[4/3] bg-surface-2">
                           {product.imageUrl ? (
-                            <div className="relative h-44 bg-stone-100">
-                              <Image
-                                src={product.imageUrl}
-                                alt={product.name}
-                                fill
-                                unoptimized
-                                className="object-cover"
-                              />
-                            </div>
+                            <Image
+                              src={product.imageUrl}
+                              alt={product.name}
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
                           ) : (
-                            <div className="h-32 bg-stone-100 flex items-center justify-center">
-                              <UtensilsCrossed className="w-7 h-7 text-stone-300" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <UtensilsCrossed className="w-8 h-8 text-muted/50" />
                             </div>
                           )}
-
-                          <div className="p-4">
-                            <div className="flex items-start justify-between gap-2">
-                              <h3 className="font-semibold text-stone-900">
-                                {product.name}
-                              </h3>
-                              {product.isFeatured && (
-                                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
-                                  Destacado
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-2 text-sm text-stone-600 line-clamp-2">
-                              {product.description}
-                            </p>
-                          </div>
+                          {product.isFeatured && (
+                            <span className="absolute top-3 left-3 rounded-full bg-accent text-on-accent border border-white/30 px-3 py-1 text-xs font-bold shadow-sm">
+                              Destacado
+                            </span>
+                          )}
                         </div>
 
-                        <div className="px-4 pb-4 pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
-                          <span className="font-bold text-stone-900 text-base">
+                        <div className="flex-1 p-4">
+                          <h3 className="text-lg font-extrabold tracking-tight leading-snug">
+                            {product.name}
+                          </h3>
+                          <p className="mt-1.5 text-sm text-muted line-clamp-2">
+                            {product.description}
+                          </p>
+                        </div>
+
+                        <div className="px-4 pb-4 flex items-center justify-between gap-2">
+                          <span className="text-xl font-black tracking-tight">
                             {formatPrice(product.priceCents, config.currency)}
                           </span>
 
                           {canOrder ? (
                             inCart ? (
-                              <div className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 p-1">
+                              <div className="inline-flex items-center gap-1 rounded-full bg-surface-2 p-1">
                                 <button
                                   type="button"
                                   onClick={() => updateQuantity(product.id, -1)}
-                                  className="w-7 h-7 rounded-lg bg-white border border-stone-200 flex items-center justify-center text-stone-700 hover:bg-stone-100 cursor-pointer"
+                                  className="w-8 h-8 rounded-full bg-surface border border-line flex items-center justify-center hover:bg-line cursor-pointer"
                                   aria-label={`Quitar uno de ${product.name}`}
                                 >
                                   <Minus className="w-3.5 h-3.5" />
                                 </button>
-                                <span className="w-6 text-center text-sm font-semibold">
+                                <span className="w-7 text-center text-sm font-bold">
                                   {inCart.quantity}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => updateQuantity(product.id, 1)}
-                                  className="w-7 h-7 rounded-lg text-white flex items-center justify-center cursor-pointer"
-                                  style={{ backgroundColor: config.primaryColor }}
+                                  className="w-8 h-8 rounded-full bg-brand text-on-brand flex items-center justify-center cursor-pointer"
                                   aria-label={`Agregar otro ${product.name}`}
                                 >
                                   <Plus className="w-3.5 h-3.5" />
@@ -526,15 +537,14 @@ export function StorefrontApp({
                               <button
                                 type="button"
                                 onClick={() => addToCart(product)}
-                                className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 transition cursor-pointer"
-                                style={{ backgroundColor: config.primaryColor }}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-brand text-on-brand px-4 py-2 text-sm font-bold hover:opacity-90 transition cursor-pointer"
                               >
-                                <Plus className="w-3.5 h-3.5" />
+                                <Plus className="w-4 h-4" />
                                 Agregar
                               </button>
                             )
                           ) : (
-                            <span className="text-xs text-stone-400">
+                            <span className="text-xs text-muted">
                               Solo consulta
                             </span>
                           )}
@@ -549,14 +559,20 @@ export function StorefrontApp({
         </section>
       </main>
 
+      <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-4 pb-2 text-xs text-muted">
+        <p className="font-bold text-ink">{config.name}</p>
+        <p>
+          {config.address} · {config.openingHours}
+        </p>
+      </footer>
+
       {/* Mobile Floating Cart Bar */}
       {totalItemsCount > 0 && !drawerOpen && (
-        <div className="fixed bottom-4 inset-x-4 sm:hidden z-30">
+        <div className="fixed bottom-4 inset-x-4 sm:hidden z-30 pb-[env(safe-area-inset-bottom)]">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="w-full rounded-2xl px-5 py-3.5 text-white font-semibold shadow-lg flex items-center justify-between cursor-pointer"
-            style={{ backgroundColor: config.primaryColor }}
+            className="w-full rounded-full px-6 py-3.5 bg-brand text-on-brand font-bold shadow-xl flex items-center justify-between cursor-pointer"
           >
             <span className="inline-flex items-center gap-2">
               <ShoppingBag className="w-5 h-5" />
@@ -569,16 +585,16 @@ export function StorefrontApp({
 
       {/* Slide-over Cart & Checkout Drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/40 backdrop-blur-[1px]">
-          <div className="w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
-            <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-stone-900">
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-[2px]">
+          <div className="sf-drawer w-full max-w-md bg-surface text-ink h-full flex flex-col shadow-2xl">
+            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
+              <h2 className="text-xl font-black tracking-tight">
                 {confirmedOrder ? "Pedido confirmado" : "Tu Pedido"}
               </h2>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 cursor-pointer"
+                className="rounded-full p-2 text-muted hover:bg-surface-2 cursor-pointer"
                 aria-label="Cerrar carrito"
               >
                 <X className="w-5 h-5" />
@@ -588,51 +604,48 @@ export function StorefrontApp({
             <div className="flex-1 overflow-y-auto p-5 space-y-6">
               {confirmedOrder ? (
                 <div className="space-y-5">
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center space-y-2">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                    <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  <div className="rounded-3xl border border-ok/40 bg-ok/10 p-5 text-center space-y-2">
+                    <CheckCircle2 className="w-10 h-10 text-ok mx-auto" />
+                    <p className="text-sm font-bold text-ok">
                       Pedido registrado
                     </p>
-                    <p className="text-2xl font-bold text-stone-900">
+                    <p className="text-3xl font-black tracking-tight">
                       {confirmedOrder.orderNumber}
                     </p>
-                    <p className="text-sm text-stone-600">
+                    <p className="text-sm text-muted">
                       Gracias, {confirmedOrder.customerName}. Ya recibimos tu
                       orden en cocina.
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-stone-200 p-4 space-y-3 text-sm">
-                    <div className="flex justify-between text-stone-600">
+                  <div className="rounded-2xl border border-line p-4 space-y-3 text-sm">
+                    <div className="flex justify-between text-muted">
                       <span>Modalidad</span>
-                      <span className="font-medium text-stone-900">
+                      <span className="font-semibold text-ink">
                         {DELIVERY_TYPE_LABELS[confirmedOrder.deliveryType]}
                       </span>
                     </div>
-                    <div className="flex justify-between text-stone-600">
+                    <div className="flex justify-between text-muted">
                       <span>Pago</span>
-                      <span className="font-medium text-stone-900">
+                      <span className="font-semibold text-ink">
                         {PAYMENT_METHOD_LABELS[confirmedOrder.paymentMethod]}
                       </span>
                     </div>
 
-                    <div className="border-t border-stone-100 pt-3 space-y-1.5">
+                    <div className="border-t border-line pt-3 space-y-1.5">
                       {confirmedOrder.items.map((item) => (
-                        <div
-                          key={item.id}
-                          className="flex justify-between text-stone-700"
-                        >
+                        <div key={item.id} className="flex justify-between">
                           <span>
                             {item.quantity}x {item.productName}
                           </span>
-                          <span className="font-medium">
+                          <span className="font-semibold">
                             {formatPrice(item.lineTotalCents, config.currency)}
                           </span>
                         </div>
                       ))}
                     </div>
 
-                    <div className="border-t border-stone-100 pt-3 flex justify-between font-bold text-base text-stone-900">
+                    <div className="border-t border-line pt-3 flex justify-between font-black text-lg">
                       <span>Total</span>
                       <span>
                         {formatPrice(confirmedOrder.totalCents, config.currency)}
@@ -645,7 +658,7 @@ export function StorefrontApp({
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700 transition"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#128c4a] px-4 py-3 text-sm font-bold text-white hover:opacity-90 transition"
                     >
                       <MessageCircle className="w-4 h-4" />
                       Enviar resumen por WhatsApp
@@ -658,15 +671,15 @@ export function StorefrontApp({
                       setConfirmedOrder(null);
                       setDrawerOpen(false);
                     }}
-                    className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100 cursor-pointer"
+                    className="w-full rounded-full border border-line px-4 py-2.5 text-sm font-bold hover:bg-surface-2 cursor-pointer"
                   >
                     Seguir viendo el menú
                   </button>
                 </div>
               ) : cartEntries.length === 0 ? (
                 <div className="text-center py-16 space-y-3">
-                  <ShoppingBag className="w-10 h-10 text-stone-300 mx-auto" />
-                  <p className="text-sm text-stone-500">
+                  <ShoppingBag className="w-10 h-10 text-muted/50 mx-auto" />
+                  <p className="text-sm text-muted">
                     Tu carrito está vacío. Agrega platillos del menú para
                     comenzar.
                   </p>
@@ -678,14 +691,12 @@ export function StorefrontApp({
                     {cartEntries.map(({ product, quantity, notes }) => (
                       <div
                         key={product.id}
-                        className="rounded-xl border border-stone-200 p-3.5 space-y-2.5"
+                        className="rounded-2xl border border-line p-3.5 space-y-2.5"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="font-semibold text-sm text-stone-900">
-                              {product.name}
-                            </p>
-                            <p className="text-xs text-stone-500">
+                            <p className="font-bold text-sm">{product.name}</p>
+                            <p className="text-xs text-muted">
                               {formatPrice(product.priceCents, config.currency)}{" "}
                               c/u
                             </p>
@@ -694,7 +705,7 @@ export function StorefrontApp({
                           <button
                             type="button"
                             onClick={() => removeItem(product.id)}
-                            className="text-stone-400 hover:text-red-600 cursor-pointer"
+                            className="text-muted hover:text-danger cursor-pointer"
                             aria-label={`Eliminar ${product.name}`}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -702,27 +713,29 @@ export function StorefrontApp({
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <div className="inline-flex items-center gap-2 rounded-lg border border-stone-200 px-1.5 py-1">
+                          <div className="inline-flex items-center gap-1 rounded-full bg-surface-2 p-1">
                             <button
                               type="button"
                               onClick={() => updateQuantity(product.id, -1)}
-                              className="p-1 text-stone-600 hover:text-stone-900 cursor-pointer"
+                              className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-line cursor-pointer"
+                              aria-label={`Quitar uno de ${product.name}`}
                             >
                               <Minus className="w-3.5 h-3.5" />
                             </button>
-                            <span className="text-sm font-semibold w-5 text-center">
+                            <span className="text-sm font-bold w-6 text-center">
                               {quantity}
                             </span>
                             <button
                               type="button"
                               onClick={() => updateQuantity(product.id, 1)}
-                              className="p-1 text-stone-600 hover:text-stone-900 cursor-pointer"
+                              className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-line cursor-pointer"
+                              aria-label={`Agregar otro ${product.name}`}
                             >
                               <Plus className="w-3.5 h-3.5" />
                             </button>
                           </div>
 
-                          <span className="font-bold text-sm text-stone-900">
+                          <span className="font-black text-sm">
                             {formatPrice(
                               product.priceCents * quantity,
                               config.currency
@@ -737,7 +750,7 @@ export function StorefrontApp({
                             updateItemNotes(product.id, e.target.value)
                           }
                           placeholder="Nota (ej. sin cebolla, salsa aparte)"
-                          className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs text-stone-700"
+                          className="sf-field !text-xs !py-1.5"
                         />
                       </div>
                     ))}
@@ -747,21 +760,19 @@ export function StorefrontApp({
                   <form
                     id="checkout-form"
                     onSubmit={handleCheckoutSubmit}
-                    className="space-y-4 pt-4 border-t border-stone-200"
+                    className="space-y-4 pt-4 border-t border-line"
                   >
-                    <h3 className="font-semibold text-sm text-stone-900">
-                      Datos de tu pedido
-                    </h3>
+                    <h3 className="font-extrabold">Datos de tu pedido</h3>
 
                     {checkoutError && (
-                      <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      <div className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger">
                         {checkoutError}
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-stone-700 mb-1">
+                        <label className="block text-xs font-semibold text-muted mb-1">
                           Tu nombre
                         </label>
                         <input
@@ -770,12 +781,12 @@ export function StorefrontApp({
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
                           placeholder="Ej. Ana López"
-                          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                          className="sf-field"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-stone-700 mb-1">
+                        <label className="block text-xs font-semibold text-muted mb-1">
                           Teléfono / WhatsApp
                         </label>
                         <input
@@ -784,13 +795,13 @@ export function StorefrontApp({
                           value={customerPhone}
                           onChange={(e) => setCustomerPhone(e.target.value)}
                           placeholder="55 1234 5678"
-                          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                          className="sf-field"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-stone-700 mb-1.5">
+                      <label className="block text-xs font-semibold text-muted mb-1.5">
                         Tipo de entrega
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -798,10 +809,11 @@ export function StorefrontApp({
                           <button
                             type="button"
                             onClick={() => setDeliveryType("PICKUP")}
-                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                            aria-pressed={deliveryType === "PICKUP"}
+                            className={`rounded-full border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
                               deliveryType === "PICKUP"
-                                ? "border-stone-900 bg-stone-900 text-white"
-                                : "border-stone-300 bg-white text-stone-700"
+                                ? "border-ink bg-ink text-page"
+                                : "border-line text-ink hover:bg-surface-2"
                             }`}
                           >
                             Recoger en local
@@ -811,10 +823,11 @@ export function StorefrontApp({
                           <button
                             type="button"
                             onClick={() => setDeliveryType("DELIVERY")}
-                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                            aria-pressed={deliveryType === "DELIVERY"}
+                            className={`rounded-full border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
                               deliveryType === "DELIVERY"
-                                ? "border-stone-900 bg-stone-900 text-white"
-                                : "border-stone-300 bg-white text-stone-700"
+                                ? "border-ink bg-ink text-page"
+                                : "border-line text-ink hover:bg-surface-2"
                             }`}
                           >
                             Envío (
@@ -832,7 +845,7 @@ export function StorefrontApp({
 
                     {deliveryType === "DELIVERY" && config.deliveryEnabled && (
                       <div>
-                        <label className="block text-xs font-medium text-stone-700 mb-1">
+                        <label className="block text-xs font-semibold text-muted mb-1">
                           Dirección de entrega
                         </label>
                         <textarea
@@ -841,13 +854,13 @@ export function StorefrontApp({
                           value={deliveryAddress}
                           onChange={(e) => setDeliveryAddress(e.target.value)}
                           placeholder="Calle, número, colonia y referencias..."
-                          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                          className="sf-field"
                         />
                       </div>
                     )}
 
                     <div>
-                      <label className="block text-xs font-medium text-stone-700 mb-1.5">
+                      <label className="block text-xs font-semibold text-muted mb-1.5">
                         Método de pago (al recibir)
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -856,10 +869,11 @@ export function StorefrontApp({
                             key={method}
                             type="button"
                             onClick={() => setPaymentMethod(method)}
-                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                            aria-pressed={paymentMethod === method}
+                            className={`rounded-full border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
                               paymentMethod === method
-                                ? "border-stone-900 bg-stone-900 text-white"
-                                : "border-stone-300 bg-white text-stone-700"
+                                ? "border-ink bg-ink text-page"
+                                : "border-line text-ink hover:bg-surface-2"
                             }`}
                           >
                             {PAYMENT_METHOD_LABELS[method]}
@@ -869,7 +883,7 @@ export function StorefrontApp({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-stone-700 mb-1">
+                      <label className="block text-xs font-semibold text-muted mb-1">
                         Comentarios generales (opcional)
                       </label>
                       <input
@@ -877,7 +891,7 @@ export function StorefrontApp({
                         value={orderNotes}
                         onChange={(e) => setOrderNotes(e.target.value)}
                         placeholder="Ej. Tocar timbre azul"
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                        className="sf-field"
                       />
                     </div>
                   </form>
@@ -886,21 +900,19 @@ export function StorefrontApp({
             </div>
 
             {!confirmedOrder && cartEntries.length > 0 && (
-              <div className="border-t border-stone-200 p-5 space-y-3 bg-stone-50">
+              <div className="border-t border-line p-5 space-y-3 bg-surface-2">
                 <div className="space-y-1 text-sm">
-                  <div className="flex justify-between text-stone-600">
+                  <div className="flex justify-between text-muted">
                     <span>Subtotal</span>
                     <span>{formatPrice(subtotalCents, config.currency)}</span>
                   </div>
                   {activeDeliveryFee > 0 && (
-                    <div className="flex justify-between text-stone-600">
+                    <div className="flex justify-between text-muted">
                       <span>Envío</span>
-                      <span>
-                        {formatPrice(activeDeliveryFee, config.currency)}
-                      </span>
+                      <span>{formatPrice(activeDeliveryFee, config.currency)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between font-bold text-base text-stone-900 pt-1">
+                  <div className="flex justify-between font-black text-lg pt-1">
                     <span>Total</span>
                     <span>{formatPrice(totalCents, config.currency)}</span>
                   </div>
@@ -910,8 +922,7 @@ export function StorefrontApp({
                   type="submit"
                   form="checkout-form"
                   disabled={submitting}
-                  className="w-full rounded-xl py-3 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60 transition cursor-pointer"
-                  style={{ backgroundColor: config.primaryColor }}
+                  className="w-full rounded-full py-3 text-sm font-bold bg-brand text-on-brand hover:opacity-90 disabled:opacity-60 transition cursor-pointer"
                 >
                   {submitting ? "Enviando pedido..." : "Confirmar pedido"}
                 </button>

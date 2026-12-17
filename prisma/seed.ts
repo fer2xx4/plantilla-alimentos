@@ -45,7 +45,7 @@ async function main() {
       description:
         "Plantilla demo lista para personalizar desde el panel de administración con la marca, colores, menú y precios de tu negocio.",
       primaryColor: "#ea580c",
-      accentColor: "#1c1917",
+      accentColor: "#fbbf24",
       phone: "55 1234 5678",
       whatsappNumber: "5215512345678",
       address: "Av. Principal #123, Col. Centro",

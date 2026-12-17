@@ -53,3 +53,7 @@ src/
 ## 4. Flujo para Clonar la Plantilla a un Cliente Nuevo
 
 Consulta la guía paso a paso en [docs/client-checklist.md](client-checklist.md).
+
+## Tema visual (claro / oscuro / sistema)
+
+Los colores de la tienda salen de variables CSS en `src/app/globals.css` (`--page`, `--surface`, `--ink`, `--brand`...). El visitante elige Claro, Oscuro o Sistema con `ThemeToggle`; la elección se guarda en su navegador. `--brand` y `--accent` vienen de la configuración del negocio, y el color del texto sobre ellos se calcula solo (`src/lib/color.ts`). La tienda no muestra ningún enlace al panel: se entra escribiendo `/admin`.
