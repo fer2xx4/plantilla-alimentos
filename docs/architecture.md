@@ -68,3 +68,5 @@ Un producto puede tener **pasos** (por ejemplo: base, cerveza, polvo, "quitar in
 
 El servidor valida todo en `src/lib/options.ts` (`resolveSelections`) y calcula el precio; el navegador nunca decide cuánto cuesta.
 
+El gerente administra todo esto en **Opciones y Pasos** (`/admin/opciones`): primero crea las listas con sus opciones (y marca como "Agotada" la que se acabe), y luego, en "Pasos por producto", conecta las listas a cada producto con sus reglas. También puede copiar los pasos de un producto a otro.
+

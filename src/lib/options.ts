@@ -119,3 +119,45 @@ export function formatOptionLines(
   }
   return Array.from(groups, ([name, labels]) => `${name}: ${labels.join(", ")}`);
 }
+
+export interface StepRuleInput {
+  groupId: string;
+  minSelect: number;
+  maxSelect: number;
+}
+
+/** Revisa las reglas de los pasos de un producto. Devuelve un mensaje o null. */
+export function validateSteps(steps: StepRuleInput[]): string | null {
+  const seen = new Set<string>();
+  for (const [index, step] of steps.entries()) {
+    if (seen.has(step.groupId)) {
+      return `El paso ${index + 1} repite una lista que ya usaste en este producto.`;
+    }
+    seen.add(step.groupId);
+    if (step.minSelect > step.maxSelect) {
+      return `En el paso ${index + 1}, el mínimo no puede ser mayor que el máximo.`;
+    }
+  }
+  return null;
+}
+
+/** Explica una regla en palabras para el gerente. */
+export function describeRule(
+  minSelect: number,
+  maxSelect: number,
+  allowRepeat: boolean
+): string {
+  const repeat = allowRepeat ? " (puede repetir)" : "";
+  if (minSelect === maxSelect) {
+    return minSelect === 1
+      ? "El cliente debe elegir 1."
+      : `El cliente debe elegir exactamente ${minSelect}${repeat}.`;
+  }
+  if (minSelect === 0) {
+    return maxSelect === 1
+      ? "Opcional: puede elegir 1 o ninguna."
+      : `Opcional: puede elegir hasta ${maxSelect}${repeat}.`;
+  }
+  return `El cliente debe elegir de ${minSelect} a ${maxSelect}${repeat}.`;
+}
+

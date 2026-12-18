@@ -102,3 +102,28 @@ export const createOrderSchema = z
 export const updateOrderStatusSchema = z.object({
   status: z.enum(ORDER_STATUSES),
 });
+
+export const optionGroupSchema = z.object({
+  name: z.string().trim().min(2, "El nombre de la lista es obligatorio.").max(60),
+});
+
+export const optionSchema = z.object({
+  name: z.string().trim().min(1, "El nombre de la opción es obligatorio.").max(60),
+  priceDeltaCents: z.number().int().min(0).max(1000000).default(0),
+  isAvailable: z.boolean().default(true),
+});
+
+export const productStepsSchema = z.object({
+  steps: z
+    .array(
+      z.object({
+        groupId: z.string().min(1),
+        title: z.string().trim().max(80).optional().nullable(),
+        minSelect: z.number().int().min(0).max(20),
+        maxSelect: z.number().int().min(1).max(20),
+        allowRepeat: z.boolean(),
+      })
+    )
+    .max(12, "Un producto puede tener hasta 12 pasos."),
+});
+

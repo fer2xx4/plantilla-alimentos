@@ -4,6 +4,7 @@ import {
   Store,
   UtensilsCrossed,
   ShoppingBag,
+  ListChecks,
   ExternalLink,
 } from "lucide-react";
 import { LogoutButton } from "@/components/admin/LogoutButton";
@@ -11,7 +12,7 @@ import { LogoutButton } from "@/components/admin/LogoutButton";
 interface AdminShellProps {
   businessName: string;
   userEmail: string;
-  activeTab: "overview" | "orders" | "business" | "catalog";
+  activeTab: "overview" | "orders" | "business" | "catalog" | "options";
   children: React.ReactNode;
 }
 
@@ -33,6 +34,12 @@ const NAV_ITEMS = [
     href: "/admin/catalogo",
     label: "Categorías y Menú",
     icon: UtensilsCrossed,
+  },
+  {
+    key: "options" as const,
+    href: "/admin/opciones",
+    label: "Opciones y Pasos",
+    icon: ListChecks,
   },
   {
     key: "business" as const,
