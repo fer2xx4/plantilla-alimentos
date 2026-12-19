@@ -84,3 +84,7 @@ Los productos con pasos muestran **Armar** en lugar de **Agregar**. Se abre un a
 - **Gerente** (`ADMIN`): productos, opciones, pedidos, contacto, horario y abrir o cerrar la tienda. No puede cambiar la marca; el servidor lo hace cumplir aunque se manipule la petición.
 - La sesión se valida contra la base de datos en cada petición: al eliminar una cuenta o cambiar su rol, el efecto es inmediato.
 
+## Fotos del menú
+
+Las fotos de "Las Charochelas" están en `public/menu/` (una por producto, con el nombre del producto en minúsculas y con guiones) y su asignación en `prisma/menu-photos.ts`. `npm run db:photos` las asigna a los productos que ya existen **sin tocar precios, opciones ni pedidos**; `db:seed:charochelas` las incluye al cargar el menú. Para cambiar una foto desde el panel, el gerente sube otra en **Categorías y Menú**.
+

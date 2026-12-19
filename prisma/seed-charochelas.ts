@@ -6,6 +6,7 @@
  * BORRAN los productos, categorías, listas de opciones y pedidos de ejemplo.
  */
 import { PrismaClient } from "@prisma/client";
+import { photoUrl, slugify } from "./menu-photos";
 
 try {
   process.loadEnvFile?.();
@@ -251,15 +252,6 @@ const MENU: CategoryDef[] = [
   },
 ];
 
-function slugify(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
 async function main() {
   const replaceDemo = process.argv.includes("--replace-demo");
 
@@ -332,6 +324,7 @@ async function main() {
           slug: uniqueSlug(product.name),
           description: product.description,
           priceCents: product.price * 100,
+          imageUrl: photoUrl(product.name),
           isFeatured: product.featured ?? false,
           sortOrder: index + 1,
           optionGroups: {
