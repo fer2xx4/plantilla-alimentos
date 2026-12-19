@@ -43,6 +43,9 @@ export function handleApiError(error: unknown) {
   if (error instanceof HttpError) {
     return jsonError(error.message, error.status);
   }
+  if (error instanceof Error && error.message === "FORBIDDEN") {
+    return jsonError("No tienes permiso para hacer esto.", 403);
+  }
   if (error instanceof Error && error.message === "UNAUTHORIZED") {
     return jsonError("No autorizado. Inicia sesión para continuar.", 401);
   }

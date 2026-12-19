@@ -92,8 +92,17 @@ export async function getAdminSession(): Promise<AdminSessionPayload | null> {
 
 export async function requireAdminSession(): Promise<AdminSessionPayload> {
   const session = await getAdminSession();
-  if (!session || session.role !== "ADMIN") {
+  if (!session || (session.role !== "ADMIN" && session.role !== "SUPER_ADMIN")) {
     throw new Error("UNAUTHORIZED");
+  }
+  return session;
+}
+
+/** Solo el super administrador (quien configura la plantilla). */
+export async function requireSuperAdmin(): Promise<AdminSessionPayload> {
+  const session = await requireAdminSession();
+  if (session.role !== "SUPER_ADMIN") {
+    throw new Error("FORBIDDEN");
   }
   return session;
 }

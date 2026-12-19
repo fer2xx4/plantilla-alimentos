@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { requireAdminSession } from "@/lib/auth";
+import { canEditBrand, lockBrandFields } from "@/lib/permissions";
 import { DEFAULT_BUSINESS_CONFIG } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { handleApiError, jsonOk } from "@/lib/http";
@@ -19,9 +20,17 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    await requireAdminSession();
+    const session = await requireAdminSession();
     const body = await request.json();
-    const data = businessConfigSchema.parse(body);
+    let data = businessConfigSchema.parse(body);
+
+    // El gerente cambia contacto y operación; la marca queda como estaba.
+    if (!canEditBrand(session.role)) {
+      const stored =
+        (await prisma.businessConfig.findUnique({ where: { id: "default" } })) ??
+        DEFAULT_BUSINESS_CONFIG;
+      data = lockBrandFields(data, stored);
+    }
 
     const updated = await prisma.businessConfig.upsert({
       where: { id: "default" },

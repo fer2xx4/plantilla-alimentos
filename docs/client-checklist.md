@@ -47,3 +47,9 @@ Al terminar, regresa `.env` a local y ejecuta `npm run db:generate`.
 - [ ] Pedido real desde un celular: llega al tablero y abre WhatsApp al número correcto.
 - [ ] Cancelar y eliminar ese pedido de prueba.
 - [ ] Entregar acceso al dueño y dejar acordado por escrito: quién paga hosting/dominio, soporte, respaldos y aviso de privacidad (se guardan nombre, teléfono y dirección).
+
+## Pendientes antes de mostrar o proponer al cliente
+
+- [ ] **Charolas six con polvo distinto por lata.** Hoy el escarchado es un solo polvo para las 6 latas. Analizar cómo manejar pedidos como 4 Coronas y 2 Victorias con polvos distintos en cada grupo (lata por lata, combinaciones cerveza + polvo u observaciones).
+- [ ] **Inventario y agotados.** La app no ve las ventas del local, así que no descuenta existencias sola; alguien marca "Agotada" a mano. Ofrecer: (1) que el negocio designe a una persona administradora que lo actualice y (2) en horas de mucha clientela, soporte: el negocio avisa por mensaje y el super administrador lo marca desde su computadora.
+

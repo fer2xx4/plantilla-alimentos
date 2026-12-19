@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
+import { canEditBrand } from "@/lib/permissions";
 import { DEFAULT_BUSINESS_CONFIG } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -33,7 +34,10 @@ async function BusinessAdminContent() {
           </p>
         </div>
 
-        <BusinessConfigForm initialData={config} />
+        <BusinessConfigForm
+          initialData={config}
+          canEditBrand={canEditBrand(session.role)}
+        />
       </div>
     </AdminShell>
   );

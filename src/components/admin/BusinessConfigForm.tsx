@@ -27,8 +27,10 @@ export interface BusinessConfigData {
 
 export function BusinessConfigForm({
   initialData,
+  canEditBrand = true,
 }: {
   initialData: BusinessConfigData;
+  canEditBrand?: boolean;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<BusinessConfigData>(initialData);
@@ -96,6 +98,18 @@ export function BusinessConfigForm({
         <h2 className="text-lg font-semibold text-stone-900">
           Identidad y Apariencia
         </h2>
+
+        {!canEditBrand && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            El nombre, el logo y los colores solo los puede cambiar el super
+            administrador. Si necesitas un cambio, avísale.
+          </p>
+        )}
+
+        <fieldset
+          disabled={!canEditBrand}
+          className="m-0 min-w-0 space-y-5 border-0 p-0 disabled:opacity-60"
+        >
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -202,6 +216,7 @@ export function BusinessConfigForm({
             </div>
           </div>
         </div>
+        </fieldset>
       </section>
 
       <section className="rounded-2xl border border-stone-200 bg-white p-6 space-y-5">
