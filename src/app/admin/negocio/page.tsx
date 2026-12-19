@@ -21,6 +21,7 @@ async function BusinessAdminContent() {
     <AdminShell
       businessName={config.name}
       userEmail={session.email}
+      role={session.role}
       activeTab="business"
     >
       <div className="space-y-6">

@@ -30,6 +30,7 @@ async function OrdersAdminContent() {
     <AdminShell
       businessName={activeConfig.name}
       userEmail={session.email}
+      role={session.role}
       activeTab="orders"
     >
       <div className="space-y-6">

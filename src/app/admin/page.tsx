@@ -34,6 +34,7 @@ async function AdminDashboardContent() {
     <AdminShell
       businessName={businessName}
       userEmail={session.email}
+      role={session.role}
       activeTab="overview"
     >
       <div className="space-y-8">

@@ -78,3 +78,9 @@ Los productos con pasos muestran **Armar** en lugar de **Agregar**. Se abre un a
 
 `npm run db:seed:charochelas -- --replace-demo` carga el menú real de "Las Charochelas de Neza II" (categorías, productos, listas y pasos) y su marca. Se corre después de `npm run db:seed` y **borra** el menú de ejemplo y sus pedidos. Los datos de contacto quedan vacíos y se llenan en `/admin/negocio`. Para otro cliente se copia `prisma/seed-charochelas.ts` y se cambian los datos.
 
+## Roles y cuentas
+
+- **Super administrador** (`SUPER_ADMIN`): quien configura la plantilla. Cambia nombre, logo y colores, y crea o elimina cuentas de gerente en `/admin/usuarios`.
+- **Gerente** (`ADMIN`): productos, opciones, pedidos, contacto, horario y abrir o cerrar la tienda. No puede cambiar la marca; el servidor lo hace cumplir aunque se manipule la petición.
+- La sesión se valida contra la base de datos en cada petición: al eliminar una cuenta o cambiar su rol, el efecto es inmediato.
+

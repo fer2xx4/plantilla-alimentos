@@ -44,6 +44,7 @@ async function OptionsAdminContent() {
     <AdminShell
       businessName={activeConfig.name}
       userEmail={session.email}
+      role={session.role}
       activeTab="options"
     >
       <div className="space-y-6">

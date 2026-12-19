@@ -30,6 +30,7 @@ async function CatalogAdminContent() {
     <AdminShell
       businessName={activeConfig.name}
       userEmail={session.email}
+      role={session.role}
       activeTab="catalog"
     >
       <div className="space-y-6">

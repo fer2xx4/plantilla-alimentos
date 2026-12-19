@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { prisma } from "@/lib/db";
 import { getAuthSecret } from "@/lib/env";
 
 export const SESSION_COOKIE_NAME = "pa_admin_session";
@@ -87,7 +88,21 @@ export async function getAdminSession(): Promise<AdminSessionPayload | null> {
   if (!token) {
     return null;
   }
-  return verifySessionToken(token);
+  const payload = await verifySessionToken(token);
+  if (!payload) {
+    return null;
+  }
+
+  // La cuenta y su rol se leen de la base de datos: si se elimina un usuario
+  // o cambia su rol, el efecto es inmediato (no espera a que expire la cookie).
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: { id: true, email: true, name: true, role: true },
+  });
+  if (!user) {
+    return null;
+  }
+  return { userId: user.id, email: user.email, name: user.name, role: user.role };
 }
 
 export async function requireAdminSession(): Promise<AdminSessionPayload> {

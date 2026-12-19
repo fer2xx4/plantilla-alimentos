@@ -127,3 +127,16 @@ export const productStepsSchema = z.object({
     .max(12, "Un producto puede tener hasta 12 pasos."),
 });
 
+const passwordField = z
+  .string()
+  .min(10, "La contraseña debe tener al menos 10 caracteres.")
+  .max(72, "La contraseña es demasiado larga.");
+
+export const managerCreateSchema = z.object({
+  name: z.string().trim().min(2, "El nombre es obligatorio.").max(60),
+  email: z.string().trim().toLowerCase().email("Correo inválido.").max(120),
+  password: passwordField,
+});
+
+export const passwordResetSchema = z.object({ password: passwordField });
+

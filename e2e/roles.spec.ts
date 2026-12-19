@@ -10,5 +10,5 @@ test("el super administrador puede editar la marca", async ({ page }) => {
 
   await page.goto("/admin/negocio");
   await expect(page.getByText("solo los puede cambiar el super")).toHaveCount(0);
-  await expect(page.locator("fieldset")).toBeEnabled();
+  await expect(page.locator("fieldset input").first()).toBeEnabled();
 });

@@ -5,6 +5,7 @@ import {
   UtensilsCrossed,
   ShoppingBag,
   ListChecks,
+  Users,
   ExternalLink,
 } from "lucide-react";
 import { LogoutButton } from "@/components/admin/LogoutButton";
@@ -12,7 +13,8 @@ import { LogoutButton } from "@/components/admin/LogoutButton";
 interface AdminShellProps {
   businessName: string;
   userEmail: string;
-  activeTab: "overview" | "orders" | "business" | "catalog" | "options";
+  role?: string;
+  activeTab: "overview" | "orders" | "business" | "catalog" | "options" | "users";
   children: React.ReactNode;
 }
 
@@ -42,6 +44,13 @@ const NAV_ITEMS = [
     icon: ListChecks,
   },
   {
+    key: "users" as const,
+    href: "/admin/usuarios",
+    label: "Usuarios",
+    icon: Users,
+    superOnly: true,
+  },
+  {
     key: "business" as const,
     href: "/admin/negocio",
     label: "Negocio y Marca",
@@ -52,6 +61,7 @@ const NAV_ITEMS = [
 export function AdminShell({
   businessName,
   userEmail,
+  role,
   activeTab,
   children,
 }: AdminShellProps) {
@@ -63,7 +73,10 @@ export function AdminShell({
             <p className="font-bold text-stone-900 truncate">
               Panel Admin · {businessName}
             </p>
-            <p className="text-xs text-stone-500 truncate">{userEmail}</p>
+            <p className="text-xs text-stone-500 truncate">
+              {userEmail}
+              {role === "SUPER_ADMIN" ? " · Super administrador" : " · Gerente"}
+            </p>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -80,7 +93,9 @@ export function AdminShell({
         </div>
 
         <nav className="max-w-6xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto border-t border-stone-100">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter(
+            (item) => !("superOnly" in item) || role === "SUPER_ADMIN"
+          ).map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.key;
             return (
