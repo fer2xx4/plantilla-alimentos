@@ -16,6 +16,7 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:charochelas": "tsx prisma/seed-charochelas.ts",
     "db:studio": "prisma studio"
   },
   "prisma": {

@@ -70,3 +70,11 @@ El servidor valida todo en `src/lib/options.ts` (`resolveSelections`) y calcula 
 
 El gerente administra todo esto en **Opciones y Pasos** (`/admin/opciones`): primero crea las listas con sus opciones (y marca como "Agotada" la que se acabe), y luego, en "Pasos por producto", conecta las listas a cada producto con sus reglas. También puede copiar los pasos de un producto a otro.
 
+## Pedido por pasos en la tienda
+
+Los productos con pasos muestran **Armar** en lugar de **Agregar**. Se abre un asistente (`ProductWizard`) con una barra de progreso, un paso por pantalla, el precio actualizado y un resumen final con observaciones y cantidad. La lógica vive en `src/lib/wizard.ts` (con pruebas) y el servidor vuelve a validar todo al confirmar el pedido. El mismo producto con otras opciones es otra línea del carrito.
+
+## Cargar el menú de un cliente
+
+`npm run db:seed:charochelas -- --replace-demo` carga el menú real de "Las Charochelas de Neza II" (categorías, productos, listas y pasos) y su marca. Se corre después de `npm run db:seed` y **borra** el menú de ejemplo y sus pedidos. Los datos de contacto quedan vacíos y se llenan en `/admin/negocio`. Para otro cliente se copia `prisma/seed-charochelas.ts` y se cambian los datos.
+

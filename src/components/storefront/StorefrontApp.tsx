@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { CSSProperties, FormEvent, useMemo, useState } from "react";
+import { CSSProperties, FormEvent, useMemo, useRef, useState } from "react";
 import {
   UtensilsCrossed,
   Clock,
@@ -18,12 +18,22 @@ import {
 } from "lucide-react";
 import { readableTextOn } from "@/lib/color";
 import { formatPrice } from "@/lib/money";
+import { formatOptionLines } from "@/lib/options";
+import {
+  canCompleteSteps,
+  extraCentsOf,
+  labelsOf,
+  toRequested,
+  type Selection,
+  type WizardStep,
+} from "@/lib/wizard";
 import {
   buildWhatsappOrderUrl,
   DELIVERY_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
 } from "@/lib/orders";
 import type { DeliveryType, PaymentMethod } from "@/lib/validations";
+import { ProductWizard } from "./ProductWizard";
 import { ThemeToggle } from "./ThemeToggle";
 
 export interface StorefrontConfig {
@@ -53,6 +63,7 @@ export interface StorefrontProduct {
   priceCents: number;
   imageUrl: string | null;
   isFeatured: boolean;
+  steps: WizardStep[];
 }
 
 export interface StorefrontCategory {
@@ -62,10 +73,14 @@ export interface StorefrontCategory {
   products: StorefrontProduct[];
 }
 
-interface CartEntry {
+/** Una línea del pedido: el mismo producto con otras opciones es otra línea. */
+interface CartLine {
+  key: string;
   product: StorefrontProduct;
   quantity: number;
   notes: string;
+  selection: Selection;
+  extraCents: number;
 }
 
 interface ConfirmedOrder {
@@ -103,7 +118,11 @@ export function StorefrontApp({
 }) {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [cart, setCart] = useState<Record<string, CartEntry>>({});
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const lineCounter = useRef(0);
+  const [wizardProduct, setWizardProduct] = useState<StorefrontProduct | null>(
+    null
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Checkout state
@@ -126,7 +145,7 @@ export function StorefrontApp({
   const canOrder =
     config.isOpen && (config.pickupEnabled || config.deliveryEnabled);
 
-  const cartEntries = useMemo(() => Object.values(cart), [cart]);
+  const cartEntries = cart;
   const totalItemsCount = useMemo(
     () => cartEntries.reduce((sum, entry) => sum + entry.quantity, 0),
     [cartEntries]
@@ -134,7 +153,8 @@ export function StorefrontApp({
   const subtotalCents = useMemo(
     () =>
       cartEntries.reduce(
-        (sum, entry) => sum + entry.product.priceCents * entry.quantity,
+        (sum, entry) =>
+          sum + (entry.product.priceCents + entry.extraCents) * entry.quantity,
         0
       ),
     [cartEntries]
@@ -163,56 +183,66 @@ export function StorefrontApp({
       .filter((cat) => cat.products.length > 0);
   }, [categories, selectedCategoryId, searchQuery]);
 
-  function addToCart(product: StorefrontProduct) {
+  function addLine(
+    product: StorefrontProduct,
+    selection: Selection,
+    quantity: number,
+    notes: string
+  ) {
     if (!canOrder) return;
     setConfirmedOrder(null);
+    const signature = JSON.stringify(toRequested(selection));
     setCart((prev) => {
-      const existing = prev[product.id];
-      return {
-        ...prev,
-        [product.id]: {
-          product,
-          quantity: existing ? existing.quantity + 1 : 1,
-          notes: existing?.notes ?? "",
-        },
-      };
-    });
-  }
-
-  function updateQuantity(productId: string, delta: number) {
-    setCart((prev) => {
-      const existing = prev[productId];
-      if (!existing) return prev;
-      const nextQty = existing.quantity + delta;
-      if (nextQty <= 0) {
-        const rest = { ...prev };
-        delete rest[productId];
-        return rest;
+      const same = prev.find(
+        (line) =>
+          line.product.id === product.id &&
+          line.notes === notes &&
+          JSON.stringify(toRequested(line.selection)) === signature
+      );
+      if (same) {
+        return prev.map((line) =>
+          line.key === same.key
+            ? { ...line, quantity: line.quantity + quantity }
+            : line
+        );
       }
-      return {
+      lineCounter.current += 1;
+      return [
         ...prev,
-        [productId]: { ...existing, quantity: nextQty },
-      };
+        {
+          key: `line-${lineCounter.current}`,
+          product,
+          quantity,
+          notes,
+          selection,
+          extraCents: extraCentsOf(product.steps, selection),
+        },
+      ];
     });
   }
 
-  function updateItemNotes(productId: string, notes: string) {
-    setCart((prev) => {
-      const existing = prev[productId];
-      if (!existing) return prev;
-      return {
-        ...prev,
-        [productId]: { ...existing, notes },
-      };
-    });
+  function addToCart(product: StorefrontProduct) {
+    addLine(product, {}, 1, "");
   }
 
-  function removeItem(productId: string) {
-    setCart((prev) => {
-      const rest = { ...prev };
-      delete rest[productId];
-      return rest;
-    });
+  function updateQuantity(key: string, delta: number) {
+    setCart((prev) =>
+      prev
+        .map((line) =>
+          line.key === key ? { ...line, quantity: line.quantity + delta } : line
+        )
+        .filter((line) => line.quantity > 0)
+    );
+  }
+
+  function updateItemNotes(key: string, notes: string) {
+    setCart((prev) =>
+      prev.map((line) => (line.key === key ? { ...line, notes } : line))
+    );
+  }
+
+  function removeItem(key: string) {
+    setCart((prev) => prev.filter((line) => line.key !== key));
   }
 
   async function handleCheckoutSubmit(event: FormEvent<HTMLFormElement>) {
@@ -237,6 +267,7 @@ export function StorefrontApp({
             productId: entry.product.id,
             quantity: entry.quantity,
             notes: entry.notes || undefined,
+            options: toRequested(entry.selection),
           })),
         }),
       });
@@ -248,7 +279,7 @@ export function StorefrontApp({
       }
 
       setConfirmedOrder(json.data);
-      setCart({});
+      setCart([]);
       setOrderNotes("");
     } catch {
       setCheckoutError("Error de red al enviar tu pedido. Intenta de nuevo.");
@@ -257,7 +288,9 @@ export function StorefrontApp({
     }
   }
 
-  const whatsappUrl = confirmedOrder
+  const hasWhatsapp = config.whatsappNumber.replace(/\D/g, "").length >= 7;
+  const whatsappUrl =
+    confirmedOrder && hasWhatsapp
     ? buildWhatsappOrderUrl(config.whatsappNumber, {
         ...confirmedOrder,
         businessName: config.name,
@@ -283,13 +316,13 @@ export function StorefrontApp({
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {config.logoUrl ? (
-              <div className="relative w-10 h-10 rounded-full overflow-hidden border border-line bg-surface shrink-0">
+              <div className="relative h-10 w-20 rounded-lg overflow-hidden border border-line bg-surface-2 shrink-0">
                 <Image
                   src={config.logoUrl}
                   alt={config.name}
                   fill
                   unoptimized
-                  className="object-cover"
+                  className="object-contain"
                 />
               </div>
             ) : (
@@ -298,7 +331,11 @@ export function StorefrontApp({
               </span>
             )}
             <div className="min-w-0">
-              <p className="font-extrabold tracking-tight leading-tight truncate">
+              <p
+                className={`font-extrabold tracking-tight leading-tight truncate ${
+                  config.logoUrl ? "hidden sm:block" : ""
+                }`}
+              >
                 {config.name}
               </p>
               <p className="flex items-center gap-1.5 text-xs text-muted truncate">
@@ -360,7 +397,20 @@ export function StorefrontApp({
             />
           )}
 
-          <div className="relative px-6 py-10 sm:px-10 sm:py-14 sm:min-h-[22rem] flex flex-col justify-end">
+          <div className="relative px-6 py-10 sm:px-10 sm:py-14 sm:min-h-[22rem] flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            {config.logoUrl && (
+              <div className="relative order-first sm:order-last self-start sm:self-end h-28 w-56 sm:h-36 sm:w-72 shrink-0 overflow-hidden rounded-2xl bg-black ring-2 ring-white/70 shadow-xl -rotate-2">
+                <Image
+                  src={config.logoUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  priority
+                  className="object-contain"
+                />
+              </div>
+            )}
+            <div className="flex min-w-0 flex-col justify-end">
             <span className="inline-flex items-center gap-2 self-start rounded-full bg-black/30 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
               <span
                 aria-hidden
@@ -388,7 +438,9 @@ export function StorefrontApp({
                 { Icon: Clock, text: config.openingHours },
                 { Icon: MapPin, text: config.address },
                 { Icon: Phone, text: config.phone },
-              ].map(({ Icon, text }) => (
+              ]
+                .filter((chip) => chip.text.trim() !== "")
+                .map(({ Icon, text }) => (
                 <span
                   key={text}
                   className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-1.5 text-white backdrop-blur-sm"
@@ -397,6 +449,7 @@ export function StorefrontApp({
                   {text}
                 </span>
               ))}
+            </div>
             </div>
           </div>
         </section>
@@ -475,7 +528,13 @@ export function StorefrontApp({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {category.products.map((product) => {
-                    const inCart = cart[product.id];
+                    const hasSteps = product.steps.length > 0;
+                    const simpleLine = hasSteps
+                      ? undefined
+                      : cart.find((line) => line.product.id === product.id);
+                    const orderedCount = cart
+                      .filter((line) => line.product.id === product.id)
+                      .reduce((sum, line) => sum + line.quantity, 0);
                     return (
                       <article
                         key={product.id}
@@ -517,22 +576,45 @@ export function StorefrontApp({
                           </span>
 
                           {canOrder ? (
-                            inCart ? (
+                            hasSteps ? (
+                              canCompleteSteps(product.steps) ? (
+                                <div className="flex items-center gap-2">
+                                  {orderedCount > 0 && (
+                                    <span className="text-xs text-muted">
+                                      {orderedCount} en tu pedido
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setWizardProduct(product)}
+                                    aria-label={`Armar ${product.name}`}
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-brand text-on-brand px-4 py-2 text-sm font-bold hover:opacity-90 transition cursor-pointer"
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                    Armar
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-muted">
+                                  No disponible por ahora
+                                </span>
+                              )
+                            ) : simpleLine ? (
                               <div className="inline-flex items-center gap-1 rounded-full bg-surface-2 p-1">
                                 <button
                                   type="button"
-                                  onClick={() => updateQuantity(product.id, -1)}
+                                  onClick={() => updateQuantity(simpleLine.key, -1)}
                                   className="w-8 h-8 rounded-full bg-surface border border-line flex items-center justify-center hover:bg-line cursor-pointer"
                                   aria-label={`Quitar uno de ${product.name}`}
                                 >
                                   <Minus className="w-3.5 h-3.5" />
                                 </button>
                                 <span className="w-7 text-center text-sm font-bold">
-                                  {inCart.quantity}
+                                  {simpleLine.quantity}
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => updateQuantity(product.id, 1)}
+                                  onClick={() => updateQuantity(simpleLine.key, 1)}
                                   className="w-8 h-8 rounded-full bg-brand text-on-brand flex items-center justify-center cursor-pointer"
                                   aria-label={`Agregar otro ${product.name}`}
                                 >
@@ -568,7 +650,9 @@ export function StorefrontApp({
       <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-4 pb-2 text-xs text-muted">
         <p className="font-bold text-ink">{config.name}</p>
         <p>
-          {config.address} · {config.openingHours}
+          {[config.address, config.openingHours]
+            .filter((text) => text.trim() !== "")
+            .join(" · ")}
         </p>
       </footer>
 
@@ -587,6 +671,19 @@ export function StorefrontApp({
             <span>{formatPrice(subtotalCents, config.currency)}</span>
           </button>
         </div>
+      )}
+
+      {wizardProduct && (
+        <ProductWizard
+          key={wizardProduct.id}
+          product={wizardProduct}
+          currency={config.currency}
+          onClose={() => setWizardProduct(null)}
+          onAdd={({ selection, quantity, notes }) => {
+            addLine(wizardProduct, selection, quantity, notes);
+            setWizardProduct(null);
+          }}
+        />
       )}
 
       {/* Slide-over Cart & Checkout Drawer */}
@@ -643,6 +740,11 @@ export function StorefrontApp({
                         <div key={item.id} className="flex justify-between">
                           <span>
                             {item.quantity}x {item.productName}
+                            {formatOptionLines(item.options ?? []).map((line) => (
+                              <span key={line} className="block text-xs text-muted">
+                                {line}
+                              </span>
+                            ))}
                           </span>
                           <span className="font-semibold">
                             {formatPrice(item.lineTotalCents, config.currency)}
@@ -694,72 +796,78 @@ export function StorefrontApp({
                 <>
                   {/* Cart items */}
                   <div className="space-y-3">
-                    {cartEntries.map(({ product, quantity, notes }) => (
-                      <div
-                        key={product.id}
-                        className="rounded-2xl border border-line p-3.5 space-y-2.5"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="font-bold text-sm">{product.name}</p>
-                            <p className="text-xs text-muted">
-                              {formatPrice(product.priceCents, config.currency)}{" "}
-                              c/u
-                            </p>
-                          </div>
+                    {cartEntries.map((entry) => {
+                      const { key, product, quantity, notes } = entry;
+                      const optionLines = formatOptionLines(
+                        labelsOf(product.steps, entry.selection)
+                      );
+                      const unitCents = product.priceCents + entry.extraCents;
+                      return (
+                        <div
+                          key={key}
+                          className="rounded-2xl border border-line p-3.5 space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="font-bold text-sm">{product.name}</p>
+                              {optionLines.map((line) => (
+                                <p key={line} className="text-xs text-muted">
+                                  {line}
+                                </p>
+                              ))}
+                              <p className="text-xs text-muted">
+                                {formatPrice(unitCents, config.currency)} c/u
+                              </p>
+                            </div>
 
-                          <button
-                            type="button"
-                            onClick={() => removeItem(product.id)}
-                            className="text-muted hover:text-danger cursor-pointer"
-                            aria-label={`Eliminar ${product.name}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div className="inline-flex items-center gap-1 rounded-full bg-surface-2 p-1">
                             <button
                               type="button"
-                              onClick={() => updateQuantity(product.id, -1)}
-                              className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-line cursor-pointer"
-                              aria-label={`Quitar uno de ${product.name}`}
+                              onClick={() => removeItem(key)}
+                              className="text-muted hover:text-danger cursor-pointer"
+                              aria-label={`Eliminar ${product.name}`}
                             >
-                              <Minus className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
-                            <span className="text-sm font-bold w-6 text-center">
-                              {quantity}
+                          </div>
+
+                          <div className="flex items-center justify-between">
+                            <div className="inline-flex items-center gap-1 rounded-full bg-surface-2 p-1">
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(key, -1)}
+                                className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-line cursor-pointer"
+                                aria-label={`Quitar uno de ${product.name}`}
+                              >
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <span className="text-sm font-bold w-6 text-center">
+                                {quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(key, 1)}
+                                className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-line cursor-pointer"
+                                aria-label={`Agregar otro ${product.name}`}
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            <span className="font-black text-sm">
+                              {formatPrice(unitCents * quantity, config.currency)}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => updateQuantity(product.id, 1)}
-                              className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-line cursor-pointer"
-                              aria-label={`Agregar otro ${product.name}`}
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                            </button>
                           </div>
 
-                          <span className="font-black text-sm">
-                            {formatPrice(
-                              product.priceCents * quantity,
-                              config.currency
-                            )}
-                          </span>
+                          <input
+                            type="text"
+                            value={notes}
+                            onChange={(e) => updateItemNotes(key, e.target.value)}
+                            placeholder="Nota (ej. sin cebolla, salsa aparte)"
+                            className="sf-field !text-xs !py-1.5"
+                          />
                         </div>
-
-                        <input
-                          type="text"
-                          value={notes}
-                          onChange={(e) =>
-                            updateItemNotes(product.id, e.target.value)
-                          }
-                          placeholder="Nota (ej. sin cebolla, salsa aparte)"
-                          className="sf-field !text-xs !py-1.5"
-                        />
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Checkout Form */}

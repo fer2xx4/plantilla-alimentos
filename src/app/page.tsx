@@ -24,6 +24,29 @@ async function StorefrontLoader() {
             priceCents: true,
             imageUrl: true,
             isFeatured: true,
+            optionGroups: {
+              orderBy: { sortOrder: "asc" },
+              select: {
+                title: true,
+                minSelect: true,
+                maxSelect: true,
+                allowRepeat: true,
+                group: {
+                  select: {
+                    name: true,
+                    options: {
+                      orderBy: { sortOrder: "asc" },
+                      select: {
+                        id: true,
+                        name: true,
+                        priceDeltaCents: true,
+                        isAvailable: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -31,7 +54,22 @@ async function StorefrontLoader() {
   ]);
 
   const activeConfig = config ?? DEFAULT_BUSINESS_CONFIG;
-  const visibleCategories = categories.filter((c) => c.products.length > 0);
+  const visibleCategories = categories
+    .map((category) => ({
+      ...category,
+      products: category.products.map(({ optionGroups, ...product }) => ({
+        ...product,
+        steps: optionGroups.map((link) => ({
+          title: link.title,
+          groupName: link.group.name,
+          minSelect: link.minSelect,
+          maxSelect: link.maxSelect,
+          allowRepeat: link.allowRepeat,
+          options: link.group.options,
+        })),
+      })),
+    }))
+    .filter((c) => c.products.length > 0);
 
   return (
     <StorefrontApp config={activeConfig} categories={visibleCategories} />
